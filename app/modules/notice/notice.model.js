@@ -10,4 +10,6 @@ const noticeSchema = new schema({
     isPinned: { type: Boolean, default: true },
 }, { versionKey: false });
 
+noticeSchema.index({ messId: 1, isPinned: -1, date: -1 });
+
 module.exports = mongoose.model('notice', noticeSchema);

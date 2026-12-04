@@ -2,6 +2,20 @@ const MealModel = require('./meal.model');
 const UserModel = require('../user/user.model');
 const ExpenseLib = require('../expense/expense.lib');
 
+function enrichMealList(data, users) {
+    const userMap = new Map(users.map(u => [u._id.toString(), u.username]));
+    let totalMeals = 0;
+    const mealDetails = data.map((item) => {
+        const plain = item.toObject ? item.toObject() : item;
+        totalMeals += Number(plain.numberOfMeal) || 0;
+        return {
+            username: plain.userId ? (userMap.get(plain.userId.toString()) || 'N/A') : 'N/A',
+            ...plain,
+        };
+    });
+    return { mealDetails, totalMeals };
+}
+
 class MealLib {
     static async addMeal(mealObject) {
         try {
@@ -21,15 +35,12 @@ class MealLib {
 
     static async getMessMeals(messId) {
         try {
-            const data = await MealModel.find({ messId }).sort({ date: -1 });
+            const [data, users] = await Promise.all([
+                MealModel.find({ messId }).sort({ date: -1 }).lean(),
+                UserModel.find({ messId }, '_id username').lean(),
+            ]);
             if (data && data.length) {
-                const mealDetails = await Promise.all(data.map(async (item) => {
-                    const usr = item.userId ? await UserModel.findById(item.userId) : null;
-                    return {
-                        username: usr ? usr.username : 'N/A',
-                        ...item.toObject(),
-                    };
-                }));
+                const { mealDetails } = enrichMealList(data, users);
                 return { data: mealDetails };
             }
             return { data: [] };
@@ -48,25 +59,17 @@ class MealLib {
 
     static async totalMealInMonth(currentMonthFirstDate, currentMonthLastDate, messId) {
         try {
-            const data = await MealModel.find(
-                {
+            const [data, users] = await Promise.all([
+                MealModel.find({
                     messId,
                     date: { $gte: currentMonthFirstDate, $lte: currentMonthLastDate },
-                },
-            );
+                }).lean(),
+                UserModel.find({ messId }, '_id username').lean(),
+            ]);
 
             if (data.length) {
-                const mealDetails = await Promise.all(data.map(async (item) => {
-                    const usr = await UserModel.findById(item.userId);
-                    return {
-                        username: usr.username,
-                        ...item.toObject(),
-                    };
-                }));
-
-                const MealArr = data.map(item => item.numberOfMeal);
-                const meals = MealArr.reduce((sum, meal) => sum + meal);
-                return { data: mealDetails, meals };
+                const { mealDetails, totalMeals } = enrichMealList(data, users);
+                return { data: mealDetails, meals: totalMeals };
             } return { data: null, meals: 0 };
         } catch (e) {
             throw e;
@@ -76,24 +79,17 @@ class MealLib {
 
     static async totalMeal(currentMonth, currentMonthLastDate, messId) {
         try {
-            const data = await MealModel.find(
-                {
+            const [data, users] = await Promise.all([
+                MealModel.find({
                     messId,
                     date: { $gte: currentMonth, $lte: currentMonthLastDate },
-                },
-            );
+                }).lean(),
+                UserModel.find({ messId }, '_id username').lean(),
+            ]);
 
             if (data.length) {
-                const mealDetails = await Promise.all(data.map(async (item) => {
-                    const usr = await UserModel.findById(item.userId);
-                    return {
-                        username: usr.username,
-                        ...item.toObject(),
-                    };
-                }));
-                const MealArr = data.map(item => item.numberOfMeal);
-                const result = MealArr.reduce((sum, meal) => sum + meal);
-                return { data: mealDetails, meals: result };
+                const { mealDetails, totalMeals } = enrichMealList(data, users);
+                return { data: mealDetails, meals: totalMeals };
             }
             return { data: null, meals: 0 };
         } catch (e) {
@@ -104,24 +100,16 @@ class MealLib {
 
     static async currentMeal(currentMonth, currentMonthLastDate, messId) {
         try {
-            const data = await MealModel.find(
-                {
+            const [data, users] = await Promise.all([
+                MealModel.find({
                     messId,
                     date: { $gte: currentMonth, $lte: currentMonthLastDate },
-                },
-            );
+                }).lean(),
+                UserModel.find({ messId }, '_id username').lean(),
+            ]);
             if (data.length) {
-                const mealDetails = await Promise.all(data.map(async (item) => {
-                    const usr = await UserModel.findById(item.userId);
-                    return {
-                        username: usr.username,
-                        ...item.toObject(),
-                    };
-                }));
-
-                const MealArr = data.map(item => item.numberOfMeal);
-                const result = MealArr.reduce((sum, meal) => sum + meal);
-                return { data: mealDetails, meals: result };
+                const { mealDetails, totalMeals } = enrichMealList(data, users);
+                return { data: mealDetails, meals: totalMeals };
             }
             return { data: null, meals: 0 };
         } catch (e) {

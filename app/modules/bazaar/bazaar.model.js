@@ -10,4 +10,6 @@ const bazaarSchema = new schema({
     isCompleted: { type: Boolean, default: false },
 }, { versionKey: false });
 
+bazaarSchema.index({ messId: 1, date: 1 });
+
 module.exports = mongoose.model('bazaarDuty', bazaarSchema);

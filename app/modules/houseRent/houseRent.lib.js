@@ -4,7 +4,7 @@ const UserModel = require('../user/user.model');
 
 class HouseRentLib {
     static async getRentConfig(messId) {
-        let config = await HouseRentConfigModel.findOne({ messId });
+        let config = await HouseRentConfigModel.findOne({ messId }).lean();
         if (!config) {
             config = await HouseRentConfigModel.create({ messId, totalRent: 16500 });
         }
@@ -25,13 +25,15 @@ class HouseRentLib {
     }
 
     static async getRentPayments(messId) {
-        const payments = await HouseRentPaymentModel.find({ messId }).sort({ date: -1 });
-        const users = await UserModel.find({ messId });
+        const [payments, users] = await Promise.all([
+            HouseRentPaymentModel.find({ messId }).sort({ date: -1 }).lean(),
+            UserModel.find({ messId }, '_id username').lean(),
+        ]);
         const userMap = new Map();
         users.forEach((u) => userMap.set(u._id.toString(), u.username));
 
         return payments.map((p) => ({
-            ...p._doc,
+            ...p,
             username: userMap.get(p.userId.toString()) || 'Member',
         }));
     }
