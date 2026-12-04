@@ -13,7 +13,7 @@ const AppModule = require('./app/modules/index');
 const indexRoute = require('./routes/index');
 
 const {
-    AuthModule, CategoryModule, BalanceModule, ExpenseModule, MealModule, MessModule, UserModule, HouseRentModule, UtilityModule, BazaarModule, NoticeModule,
+    AuthModule, CategoryModule, BalanceModule, ExpenseModule, MealModule, MessModule, UserModule, HouseRentModule, UtilityModule, BazaarModule, NoticeModule, CookingModule,
 } = AppModule;
 const { UserRoute } = UserModule;
 const { CategoryRoute } = CategoryModule;
@@ -25,6 +25,7 @@ const { HouseRentRoute } = HouseRentModule;
 const { UtilityRoute } = UtilityModule;
 const { BazaarRoute } = BazaarModule;
 const { NoticeRoute } = NoticeModule;
+const { CookingRoute } = CookingModule;
 
 const { AuthController, AuthRoute } = AuthModule;
 const authController = new AuthController();
@@ -60,6 +61,7 @@ app.use('/api/v1/house-rent', HouseRentRoute);
 app.use('/api/v1/utility', UtilityRoute);
 app.use('/api/v1/bazaar-schedule', BazaarRoute);
 app.use('/api/v1/notice', NoticeRoute);
+app.use('/api/v1/cooking-schedule', CookingRoute);
 
 // Production static serving for Frontend SPA
 const frontendBuildPath = path.join(__dirname, 'frontend', 'dist');

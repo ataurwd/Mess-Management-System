@@ -9,6 +9,7 @@ const HouseRentModule = require('./houseRent/index');
 const UtilityModule = require('./utility/index');
 const BazaarModule = require('./bazaar/index');
 const NoticeModule = require('./notice/index');
+const CookingModule = require('./cooking/index');
 
 module.exports = {
     AuthModule,
@@ -22,4 +23,5 @@ module.exports = {
     UtilityModule,
     BazaarModule,
     NoticeModule,
+    CookingModule,
 };

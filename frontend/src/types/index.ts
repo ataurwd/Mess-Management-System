@@ -44,3 +44,18 @@ export interface Meal {
   numberOfMeal: number;
   date: string;
 }
+
+export interface CookMember {
+  _id: string;
+  username: string;
+}
+
+export interface CookingScheduleEntry {
+  _id: string;
+  messId: string;
+  date: string; // YYYY-MM-DD
+  morningCooks: CookMember[];
+  afternoonCooks: CookMember[];
+  note?: string;
+  updatedBy?: string;
+}

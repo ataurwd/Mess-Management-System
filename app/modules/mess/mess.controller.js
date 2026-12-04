@@ -26,6 +26,24 @@ class MessController {
             return res.status(400).json(response.error(false, 'An error occur', `${e}`));
         }
     }
+
+    static async resetMessData(req, res) {
+        try {
+            const { password } = req.body || {};
+            if (!password || typeof password !== 'string') {
+                return res.status(400).json(response.error(false, 'Admin password is required', 'Admin password is required'));
+            }
+            const deletedSummary = await MessLib.resetMessData({
+                userId: req.auth.id,
+                messId: req.auth.messId,
+                password,
+            });
+            return res.status(200).json(response.single(true, 'All monthly mess data has been reset', deletedSummary));
+        } catch (e) {
+            const status = e.statusCode || 500;
+            return res.status(status).json(response.error(false, e.message || 'Failed to reset mess data', `${e}`));
+        }
+    }
 }
 
 module.exports = MessController;
