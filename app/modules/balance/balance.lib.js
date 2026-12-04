@@ -6,21 +6,42 @@ const BalanceModel = require('./balance.model');
 
 const ExpenseLib = require('../expense/expense.lib');
 
-async function Balancedetails(data) {
+async function enrichBalanceDetails(data, preloadedUsers, preloadedCategories) {
     if (!data || !data.length) return { data: [], total: 0 };
-    const balanceDetails = await Promise.all(data.map(async (item) => {
-        const cat = item.categoryId ? await CategoryModel.findById(item.categoryId) : null;
-        const usr = item.userId ? await UserModel.findById(item.userId) : null;
-        return {
-            category: cat ? cat.name : 'General Deposit',
-            username: usr ? usr.username : 'N/A',
-            ...item.toObject(),
-        };
-    }));
 
-    const balanceArr = data.map(item => Number(item.amount) || 0);
-    const total = balanceArr.reduce((sum, balance) => sum + balance, 0);
+    let users = preloadedUsers;
+    let categories = preloadedCategories;
+
+    if (!users || !categories) {
+        const userIds = [...new Set(data.map(item => item.userId).filter(Boolean).map(String))];
+        const catIds = [...new Set(data.map(item => item.categoryId).filter(Boolean).map(String))];
+        const [fetchedUsers, fetchedCats] = await Promise.all([
+            !users && userIds.length ? UserModel.find({ _id: { $in: userIds } }, '_id username').lean() : (users || []),
+            !categories && catIds.length ? CategoryModel.find({ _id: { $in: catIds } }, '_id name').lean() : (categories || []),
+        ]);
+        users = fetchedUsers;
+        categories = fetchedCats;
+    }
+
+    const userMap = new Map(users.map(u => [u._id.toString(), u.username]));
+    const catMap = new Map(categories.map(c => [c._id.toString(), c.name]));
+
+    let total = 0;
+    const balanceDetails = data.map((item) => {
+        const plain = item.toObject ? item.toObject() : item;
+        total += Number(plain.amount) || 0;
+        return {
+            category: plain.categoryId ? (catMap.get(plain.categoryId.toString()) || 'General Deposit') : 'General Deposit',
+            username: plain.userId ? (userMap.get(plain.userId.toString()) || 'N/A') : 'N/A',
+            ...plain,
+        };
+    });
+
     return { data: balanceDetails, total };
+}
+
+async function Balancedetails(data) {
+    return enrichBalanceDetails(data);
 }
 
 class BalanceLib {
@@ -36,9 +57,13 @@ class BalanceLib {
 
     static async getMessBalances(messId) {
         try {
-            const data = await BalanceModel.find({ messId }).sort({ date: -1 });
+            const [data, users, categories] = await Promise.all([
+                BalanceModel.find({ messId }).sort({ date: -1 }).lean(),
+                UserModel.find({ messId }, '_id username').lean(),
+                CategoryModel.find({ messId }, '_id name').lean(),
+            ]);
             if (data && data.length) {
-                return await Balancedetails(data);
+                return await enrichBalanceDetails(data, users, categories);
             }
             return { data: [], total: 0 };
         } catch (e) {

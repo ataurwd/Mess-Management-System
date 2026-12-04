@@ -8,7 +8,7 @@ class UtilityLib {
     }
 
     static async getUtilities(messId) {
-        return await UtilityModel.find({ messId }).sort({ date: -1 });
+        return await UtilityModel.find({ messId }).sort({ date: -1 }).lean();
     }
 
     static async deleteUtility(utilityId) {
@@ -24,13 +24,15 @@ class UtilityLib {
     }
 
     static async getUtilityPayments(messId) {
-        const payments = await UtilityPaymentModel.find({ messId }).sort({ date: -1 });
-        const users = await UserModel.find({ messId });
+        const [payments, users] = await Promise.all([
+            UtilityPaymentModel.find({ messId }).sort({ date: -1 }).lean(),
+            UserModel.find({ messId }, '_id username').lean(),
+        ]);
         const userMap = new Map();
         users.forEach(u => userMap.set(u._id.toString(), u.username));
 
         return payments.map(p => ({
-            ...p._doc,
+            ...p,
             username: userMap.get(p.userId.toString()) || 'Member'
         }));
     }

@@ -12,7 +12,7 @@ const UserModel = require('./user.model');
 class UserLib {
     static async getProfile(id) {
         try {
-            return await UserModel.findById(id, { password: 0 });
+            return await UserModel.findById(id, { password: 0 }).lean();
         } catch (e) {
             throw e;
         }
@@ -80,7 +80,7 @@ class UserLib {
 
     static async getUsers(messId) {
         try {
-            return await UserModel.find({ messId }, { password: 0 });
+            return await UserModel.find({ messId }, { password: 0 }).lean();
         } catch (e) {
             throw e;
         }

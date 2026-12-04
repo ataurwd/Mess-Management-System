@@ -13,4 +13,6 @@ const houseRentConfigSchema = new schema({
     },
 }, { versionKey: false });
 
+houseRentConfigSchema.index({ messId: 1 });
+
 module.exports = mongoose.model('houseRentConfig', houseRentConfigSchema);

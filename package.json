@@ -4,8 +4,8 @@
   "description": "this is an mess management api",
   "main": "app.js",
   "scripts": {
-    "start": "node app.js",
-    "build": "npm --prefix frontend install && npm --prefix frontend run build",
+    "start": "node init && node app.js",
+    "build": "node init && npm --prefix frontend install && npm --prefix frontend run build",
     "postinstall": "npm --prefix frontend install && npm --prefix frontend run build"
   },
   "keywords": [
@@ -15,6 +15,7 @@
   "license": "MIT",
   "dependencies": {
     "bcryptjs": "^2.4.3",
+    "compression": "^1.8.2",
     "cors": "^2.8.5",
     "dotenv": "^8.2.0",
     "express": "^4.17.1",

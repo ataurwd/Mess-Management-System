@@ -23,5 +23,7 @@ const messSchema = new schema({
 
 });
 
+messSchema.index({ messId: 1, date: -1 });
+messSchema.index({ userId: 1, date: -1 });
 
 module.exports = mongoose.model('meal', messSchema);

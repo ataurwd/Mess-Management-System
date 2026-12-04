@@ -21,5 +21,6 @@ const categorySchema = new schema({
     },
 }, { versionKey: false });
 
+categorySchema.index({ messId: 1, isMeal: 1 });
 
 module.exports = mongoose.model('category', categorySchema);

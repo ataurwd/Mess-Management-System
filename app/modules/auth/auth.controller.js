@@ -4,6 +4,7 @@ const response = require('../../../helper/response');
 const UserModel = require('../user/user.model');
 const MessModel = require('../mess/mess.model');
 const AuthValidation = require('./auth.validation');
+const { getCachedAuthUser, setCachedAuthUser } = require('../../../helper/cache');
 
 const authValidation = new AuthValidation();
 const secretKey = require('../../../config/config').development.JWTsecret;
@@ -88,15 +89,24 @@ module.exports = class AuthController {
         res.json(response.single(true, 'Enjoy your token!', { token: req.tokenObject.token }));
     }
 
-	 async isAuthenticate(req, res, next) {
+    async isAuthenticate(req, res, next) {
         try {
             const token = req.headers['x-auth-token'];
             if (token) {
                 req.auth = jwt.verify(token, secretKey);
-                console.log('token-', req.auth);
-                const user = await UserModel.findOne({
-                    $and: [{ _id: req.auth.id }, { messId: req.auth.messId }],
-                });
+                let user = getCachedAuthUser(req.auth.id, req.auth.messId);
+                if (!user) {
+                    user = await UserModel.findOne(
+                        { _id: req.auth.id, messId: req.auth.messId },
+                        '_id messId role',
+                    ).lean();
+                    if (user) {
+                        setCachedAuthUser(req.auth.id, req.auth.messId, user);
+                    }
+                }
+                if (user && user.role) {
+                    req.auth.role = user.role;
+                }
                 return user ? next() : res.status(200).json(response.error(false, 'Failed to authenticate user'));
             }
             return res.json(response.error(false, 'You are not authenticate', 'No token provided'));

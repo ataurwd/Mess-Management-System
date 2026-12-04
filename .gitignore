@@ -4,7 +4,6 @@ logs
 npm-debug.log*
 
 # Environment & Credentials
-.env
 
 # Dependency directories
 node_modules
@@ -22,3 +21,4 @@ pids
 .npm
 .idea/
 .node_repl_history
+config.bat
