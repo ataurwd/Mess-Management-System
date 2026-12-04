@@ -25,7 +25,7 @@ class CategoryLib {
 
     static async getCategory(messId) {
         try {
-            const mess = await CategoryModel.find({ messId });
+            const mess = await CategoryModel.find({ messId }).lean();
             return { success: true, data: mess || [] };
         } catch (e) {
             throw e;

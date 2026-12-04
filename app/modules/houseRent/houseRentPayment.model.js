@@ -32,4 +32,6 @@ const houseRentPaymentSchema = new schema({
     },
 }, { versionKey: false });
 
+houseRentPaymentSchema.index({ messId: 1, date: -1 });
+
 module.exports = mongoose.model('houseRentPayment', houseRentPaymentSchema);

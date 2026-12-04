@@ -9,4 +9,6 @@ const utilitySchema = new schema({
     date: { type: Date, default: Date.now },
 }, { versionKey: false });
 
+utilitySchema.index({ messId: 1, date: -1 });
+
 module.exports = mongoose.model('utility', utilitySchema);

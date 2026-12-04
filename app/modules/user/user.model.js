@@ -30,5 +30,6 @@ const userSchema = new schema({
     },
 });
 
+userSchema.index({ messId: 1 });
 
 module.exports = mongoose.model('user', userSchema);

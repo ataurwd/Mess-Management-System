@@ -32,5 +32,7 @@ const expenseSchema = new schema({
     },
 }, { versionKey: false });
 
+expenseSchema.index({ messId: 1, date: -1 });
+expenseSchema.index({ messId: 1, categoryId: 1, date: -1 });
 
 module.exports = mongoose.model('expense', expenseSchema);

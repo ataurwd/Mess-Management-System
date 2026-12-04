@@ -91,7 +91,8 @@ export const Dashboard: React.FC = () => {
         recentExpenses,
       };
     },
-    refetchInterval: 3000, // Background polling every 3 seconds for true real-time multi-device sync
+    refetchInterval: 15000, // Sync every 15s while tab is active (mutations invalidate immediately)
+    refetchIntervalInBackground: false,
   });
 
   const summary = dashboardData || {
@@ -184,7 +185,7 @@ export const Dashboard: React.FC = () => {
               </span>
               <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                 <span className="w-2 h-2 bg-emerald-400 rounded-full animate-ping"></span>
-                Live 3s Polling
+                Live 15s Sync
               </span>
             </div>
             <h1 className="text-3xl font-extrabold text-white tracking-tight">Mess Financial Overview</h1>

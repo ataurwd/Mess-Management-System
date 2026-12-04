@@ -28,5 +28,7 @@ const balanceSchema = new Schema({
     },
 }, { versionKey: false }, { timestamps: true});
 
+balanceSchema.index({ messId: 1, date: -1 });
+balanceSchema.index({ userId: 1, date: -1 });
 
 module.exports = mongoose.model('balance', balanceSchema);

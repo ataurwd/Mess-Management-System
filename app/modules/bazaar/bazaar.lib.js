@@ -7,13 +7,15 @@ class BazaarLib {
     }
 
     static async getDuties(messId) {
-        const duties = await BazaarModel.find({ messId }).sort({ date: 1 });
-        const users = await UserModel.find({ messId });
+        const [duties, users] = await Promise.all([
+            BazaarModel.find({ messId }).sort({ date: 1 }).lean(),
+            UserModel.find({ messId }, '_id username').lean(),
+        ]);
         const userMap = new Map();
         users.forEach(u => userMap.set(u._id.toString(), u.username));
 
         return duties.map(d => ({
-            ...d._doc,
+            ...d,
             username: userMap.get(d.userId.toString()) || 'Member'
         }));
     }

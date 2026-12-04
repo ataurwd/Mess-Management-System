@@ -13,4 +13,6 @@ const utilityPaymentSchema = new schema({
     note: { type: String, default: '' },
 }, { versionKey: false });
 
+utilityPaymentSchema.index({ messId: 1, date: -1 });
+
 module.exports = mongoose.model('utilityPayment', utilityPaymentSchema);

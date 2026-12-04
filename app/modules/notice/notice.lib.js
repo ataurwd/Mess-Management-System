@@ -6,7 +6,7 @@ class NoticeLib {
     }
 
     static async getNotices(messId) {
-        return await NoticeModel.find({ messId }).sort({ isPinned: -1, date: -1 });
+        return await NoticeModel.find({ messId }).sort({ isPinned: -1, date: -1 }).lean();
     }
 
     static async deleteNotice(noticeId) {
