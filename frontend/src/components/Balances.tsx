@@ -345,7 +345,39 @@ export const Balances: React.FC = () => {
           ) : filteredDeposits.length === 0 ? (
             <div className="text-center py-12 text-slate-500 text-sm">No deposit records found.</div>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+            <div className="md:hidden space-y-2.5">
+              {filteredDeposits.map((item) => (
+                <div key={item._id} className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800/90 flex items-center justify-between gap-3">
+                  <div className="min-w-0 space-y-1">
+                    <p className="text-sm font-bold text-white truncate">{item.username || 'Member'}</p>
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+                      <span className="px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-slate-300">
+                        {item.category || 'General Deposit'}
+                      </span>
+                      <span>{item.date ? new Date(item.date).toLocaleDateString() : 'N/A'}</span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="font-extrabold text-sm text-emerald-400 tabular-nums">
+                      ৳{Number(item.amount).toLocaleString()}
+                    </span>
+                    {isAdmin && (
+                      <button
+                        onClick={() => handleDeleteDeposit(item._id)}
+                        disabled={deleteDepositMutation.isPending}
+                        className="p-2 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-xl transition-all"
+                        aria-label="Delete deposit"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div tabIndex={0} role="region" aria-label="All Deposits History" className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-slate-800 text-slate-400 font-bold uppercase tracking-wider">
@@ -367,7 +399,7 @@ export const Balances: React.FC = () => {
                           {item.category || 'General Deposit'}
                         </span>
                       </td>
-                      <td className="py-3.5 px-4 font-extrabold text-emerald-400">
+                      <td className="py-3.5 px-4 font-extrabold text-emerald-400 tabular-nums">
                         ৳{Number(item.amount).toLocaleString()}
                       </td>
                       <td className="py-3.5 px-4 text-slate-400">
@@ -390,6 +422,7 @@ export const Balances: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </div>
       )}

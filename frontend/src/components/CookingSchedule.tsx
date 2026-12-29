@@ -362,34 +362,34 @@ export const CookingSchedule: React.FC = () => {
       </div>
 
       {/* Month Stats Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="glass-card rounded-2xl p-4 border border-slate-800">
-          <div className="flex items-center justify-between text-xs text-slate-400">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+        <div className="kpi-card rounded-2xl sm:rounded-3xl p-4 sm:p-5">
+          <div className="flex items-center justify-between text-[11px] sm:text-xs text-slate-400 font-semibold">
             <span>Scheduled Days</span>
-            <CalendarDays className="w-4 h-4 text-emerald-400" />
+            <CalendarDays className="w-4 h-4 text-emerald-400 shrink-0" />
           </div>
-          <p className="text-2xl font-extrabold text-white mt-1">{monthSummary.scheduledDays}</p>
+          <p className="text-2xl sm:text-3xl font-extrabold text-white mt-2 tabular-nums">{monthSummary.scheduledDays}</p>
         </div>
-        <div className="glass-card rounded-2xl p-4 border border-slate-800">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Morning (Sokale) Cooks</span>
-            <Sunrise className="w-4 h-4 text-amber-400" />
+        <div className="kpi-card rounded-2xl sm:rounded-3xl p-4 sm:p-5">
+          <div className="flex items-center justify-between text-[11px] sm:text-xs text-slate-400 font-semibold">
+            <span>Morning (Sokale)</span>
+            <Sunrise className="w-4 h-4 text-amber-400 shrink-0" />
           </div>
-          <p className="text-2xl font-extrabold text-amber-300 mt-1">{monthSummary.morningSlots}</p>
+          <p className="text-2xl sm:text-3xl font-extrabold text-amber-300 mt-2 tabular-nums">{monthSummary.morningSlots}</p>
         </div>
-        <div className="glass-card rounded-2xl p-4 border border-slate-800">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Afternoon (Dupure) Cooks</span>
-            <Sun className="w-4 h-4 text-sky-400" />
+        <div className="kpi-card rounded-2xl sm:rounded-3xl p-4 sm:p-5">
+          <div className="flex items-center justify-between text-[11px] sm:text-xs text-slate-400 font-semibold">
+            <span>Afternoon (Dupure)</span>
+            <Sun className="w-4 h-4 text-sky-400 shrink-0" />
           </div>
-          <p className="text-2xl font-extrabold text-sky-300 mt-1">{monthSummary.afternoonSlots}</p>
+          <p className="text-2xl sm:text-3xl font-extrabold text-sky-300 mt-2 tabular-nums">{monthSummary.afternoonSlots}</p>
         </div>
-        <div className="glass-card rounded-2xl p-4 border border-slate-800">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>My Turns This Month</span>
-            <ChefHat className="w-4 h-4 text-teal-400" />
+        <div className="kpi-card rounded-2xl sm:rounded-3xl p-4 sm:p-5">
+          <div className="flex items-center justify-between text-[11px] sm:text-xs text-slate-400 font-semibold">
+            <span>My Turns</span>
+            <ChefHat className="w-4 h-4 text-teal-400 shrink-0" />
           </div>
-          <p className="text-2xl font-extrabold text-teal-300 mt-1">{monthSummary.myTurns}</p>
+          <p className="text-2xl sm:text-3xl font-extrabold text-teal-300 mt-2 tabular-nums">{monthSummary.myTurns}</p>
         </div>
       </div>
 

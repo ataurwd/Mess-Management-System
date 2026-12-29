@@ -15,7 +15,7 @@ import { BazaarSchedule } from './components/BazaarSchedule';
 import { CookingSchedule } from './components/CookingSchedule';
 import { Settings } from './components/Settings';
 import api from './api/client';
-import { ShieldCheck, User as UserIcon, Bell, LogOut, Menu } from 'lucide-react';
+import { LogOut, Menu, Plus, ChefHat, Receipt } from 'lucide-react';
 
 export const App: React.FC = () => {
   const [token, setToken] = useState<string | null>(localStorage.getItem('token'));
@@ -62,91 +62,139 @@ export const App: React.FC = () => {
     return <AuthModal onLoginSuccess={handleLoginSuccess} />;
   }
 
-  const getPageTitle = (pathname: string) => {
-    if (pathname.includes('/balances/list')) return 'All Deposits History';
-    if (pathname.includes('/balances')) return 'Member Deposits & Balance';
-    if (pathname.includes('/expenses/list')) return 'All Expenses History';
-    if (pathname.includes('/expenses')) return 'Mess Expenses';
-    if (pathname.includes('/house-rent')) return 'House Rent & Per-Person Division';
-    if (pathname.includes('/utilities')) return 'Utility Bills & Per-Person Division';
-    if (pathname.includes('/settlement')) return 'Financial Settlement Ledger';
-    if (pathname.includes('/bazaar-schedule')) return 'Bazaar & Market Duty Schedule';
-    if (pathname.includes('/cooking-schedule')) return 'Cooking Schedule Calendar';
-    if (pathname.includes('/meals/list')) return 'All Meal Logs History';
-    if (pathname.includes('/meals')) return 'Daily Meal Log';
-    if (pathname.includes('/categories')) return 'Category Management';
-    if (pathname.includes('/members')) return 'Mess Members Directory';
-    if (pathname.includes('/settings')) return 'Account Settings';
-    return 'Overview Dashboard';
+  const getPageMeta = (pathname: string) => {
+    if (pathname.includes('/balances/list')) return { title: 'All Deposits History', section: 'Finance' };
+    if (pathname.includes('/balances')) return { title: 'Member Deposits', section: 'Finance' };
+    if (pathname.includes('/expenses/list')) return { title: 'All Expenses History', section: 'Finance' };
+    if (pathname.includes('/expenses')) return { title: 'Mess Expenses', section: 'Finance' };
+    if (pathname.includes('/house-rent')) return { title: 'House Rent Division', section: 'Bills' };
+    if (pathname.includes('/utilities')) return { title: 'Utility Bills', section: 'Bills' };
+    if (pathname.includes('/settlement')) return { title: 'Financial Settlement Ledger', section: 'Overview' };
+    if (pathname.includes('/bazaar-schedule')) return { title: 'Bazaar Duty Schedule', section: 'Kitchen' };
+    if (pathname.includes('/cooking-schedule')) return { title: 'Cooking Schedule Calendar', section: 'Kitchen' };
+    if (pathname.includes('/meals/summary')) return { title: 'Total Meal Summary', section: 'Kitchen' };
+    if (pathname.includes('/meals/list')) return { title: 'All Meal Logs', section: 'Kitchen' };
+    if (pathname.includes('/meals')) return { title: 'Daily Meal Log', section: 'Kitchen' };
+    if (pathname.includes('/categories')) return { title: 'Category Management', section: 'Setup' };
+    if (pathname.includes('/members')) return { title: 'Mess Members Directory', section: 'Setup' };
+    if (pathname.includes('/settings')) return { title: 'Account Settings', section: 'Setup' };
+    return { title: 'Overview Dashboard', section: 'Workspace' };
   };
 
+  const pageMeta = getPageMeta(location.pathname);
+  const isAdmin = user?.role === 'admin';
+
   return (
-    <div className="flex min-h-screen bg-slate-950 text-slate-100 font-['Plus_Jakarta_Sans',sans-serif]">
-      {/* Sidebar Navigation */}
-      <Sidebar 
-        user={user} 
-        onLogout={handleLogout} 
+    <div className="flex min-h-dvh bg-[#060a13] text-slate-100 font-['Plus_Jakarta_Sans',sans-serif]">
+      {/* Sidebar + Mobile Bottom Navigation */}
+      <Sidebar
+        user={user}
+        onLogout={handleLogout}
         collapsed={isSidebarCollapsed}
         setCollapsed={setIsSidebarCollapsed}
         mobileOpen={isMobileSidebarOpen}
         setMobileOpen={setIsMobileSidebarOpen}
       />
 
-      {/* Main Container */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        {/* Top Navbar */}
-        <header className="h-[4.5rem] bg-slate-900/60 border-b border-slate-800/80 backdrop-blur-md px-4 lg:px-8 flex items-center justify-between sticky top-0 z-30">
-          <div className="flex items-center gap-3">
+      {/* Main Content Shell */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Top Workspace Header */}
+        <header className="h-16 bg-[#080d1a]/85 border-b border-slate-800/70 backdrop-blur-xl px-4 lg:px-8 flex items-center justify-between gap-3 sticky top-0 z-30">
+          <div className="flex items-center gap-3 min-w-0">
             <button
+              type="button"
               onClick={() => setIsMobileSidebarOpen(true)}
-              className="lg:hidden p-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white"
+              className="lg:hidden p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white shrink-0"
+              aria-label="Open menu"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <h2 className="text-base font-bold text-white tracking-tight ml-2 lg:ml-0">{getPageTitle(location.pathname)}</h2>
-            <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-              <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse"></span>
-              Live Sync
+
+            <div className="min-w-0">
+              <div className="hidden lg:flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500">
+                <span>MessManager</span>
+                <span>/</span>
+                <span className="text-emerald-400">{pageMeta.section}</span>
+              </div>
+              <h2 className="text-sm sm:text-base font-extrabold text-white tracking-tight truncate">
+                {pageMeta.title}
+              </h2>
+            </div>
+
+            <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0">
+              <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse" />
+              Live
             </span>
           </div>
 
-          <div className="flex items-center gap-3">
+          {/* Right Quick Actions & Profile */}
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+            {/* Desktop Quick-Action Pills */}
+            <div className="hidden xl:flex items-center gap-2 mr-1">
+              {isAdmin && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/meals')}
+                    className="px-3 py-1.5 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 border border-blue-500/25 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Log Meals</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/expenses')}
+                    className="px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/25 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                  >
+                    <Receipt className="w-3.5 h-3.5" />
+                    <span>Add Expense</span>
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                onClick={() => navigate('/cooking-schedule')}
+                className="px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/25 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+              >
+                <ChefHat className="w-3.5 h-3.5" />
+                <span>Cooking</span>
+              </button>
+            </div>
+
             {user && (
               <button
+                type="button"
                 onClick={() => navigate('/settings')}
-                className="flex items-center gap-3 bg-slate-900/80 border border-slate-800 px-3 py-1.5 rounded-2xl hover:border-emerald-500/40 hover:bg-slate-800/80 transition-all group"
+                className="flex items-center gap-2.5 bg-slate-900/90 border border-slate-800 px-2.5 sm:px-3 py-1.5 rounded-xl hover:border-emerald-500/40 hover:bg-slate-800/80 transition-all group"
                 title="Account Settings"
               >
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white font-bold text-xs flex items-center justify-center shadow-md">
+                <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-emerald-600 to-teal-500 text-white font-bold text-xs flex items-center justify-center shadow-sm">
                   {user.username ? user.username[0].toUpperCase() : 'U'}
                 </div>
-                <div className="hidden md:block text-left">
+                <div className="hidden sm:block text-left">
                   <p className="text-xs font-bold text-white leading-tight">{user.username}</p>
-                  <p className="text-[10px] text-slate-400 leading-tight group-hover:text-emerald-400 transition-colors">Settings →</p>
+                  <p className="text-[10px] text-slate-400 leading-tight group-hover:text-emerald-400 transition-colors">
+                    {user.role === 'admin' ? 'Admin' : 'Member'}
+                  </p>
                 </div>
-                <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider ${
-                  user.role === 'admin'
-                    ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
-                    : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
-                }`}>
-                  {user.role || 'Member'}
-                </span>
               </button>
             )}
 
             <button
+              type="button"
               onClick={handleLogout}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-xl border border-rose-500/20 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 hover:border-rose-500/30 text-xs font-bold transition-all shadow-sm"
+              className="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-xl border border-rose-500/20 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 text-xs font-bold transition-all"
               title="Sign Out"
+              aria-label="Sign Out"
             >
               <LogOut className="w-4 h-4" />
-              <span className="hidden sm:inline">Sign Out</span>
+              <span className="hidden md:inline">Sign Out</span>
             </button>
           </div>
         </header>
 
         {/* Dynamic Route Content */}
-        <main className="flex-1 p-6 lg:p-10 max-w-7xl w-full mx-auto overflow-y-auto">
+        <main className="flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-8 pb-24 lg:pb-10 max-w-7xl w-full mx-auto min-w-0">
           <Routes>
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route path="/dashboard" element={<Dashboard />} />

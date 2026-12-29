@@ -76,13 +76,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onLoginSuccess }) => {
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 z-50">
-      <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-8 overflow-hidden relative">
-        <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 rounded-full blur-2xl pointer-events-none"></div>
+    <div className="fixed inset-0 min-h-dvh bg-[#060a13]/95 backdrop-blur-xl flex items-center justify-center p-4 z-50 overflow-y-auto">
+      <div className="w-full max-w-md glass-card rounded-3xl shadow-2xl p-6 sm:p-8 overflow-hidden relative my-auto">
+        <div className="absolute -top-12 -right-12 w-40 h-40 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none"></div>
 
-        <div className="text-center mb-8">
-          <div className="w-14 h-14 bg-gradient-to-tr from-blue-600 to-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-blue-500/25">
-            <Building2 className="w-7 h-7 text-white" />
+        <div className="text-center mb-7">
+          <div className="w-14 h-14 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-emerald-500/25">
+            <Building2 className="w-7 h-7 text-slate-950" />
           </div>
           <h2 className="text-2xl font-bold text-white">
             {isSignUp ? 'Create New Mess' : 'Welcome Back'}

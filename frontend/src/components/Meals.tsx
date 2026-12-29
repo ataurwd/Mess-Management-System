@@ -705,51 +705,81 @@ export const Meals: React.FC = () => {
               )}
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr className="border-b border-slate-800 text-slate-400 font-bold uppercase tracking-wider">
-                    <th className="py-3 px-4 cursor-pointer hover:text-white" onClick={() => toggleSort('name')}>
-                      Member Name {sortField === 'name' && (sortOrder === 'asc' ? '↑' : '↓')}
-                    </th>
-                    <th className="py-3 px-4 cursor-pointer hover:text-white" onClick={() => toggleSort('meals')}>
-                      Meals Count {sortField === 'meals' && (sortOrder === 'asc' ? '↑' : '↓')}
-                    </th>
-                    <th className="py-3 px-4 cursor-pointer hover:text-white" onClick={() => toggleSort('date')}>
-                      Date {sortField === 'date' && (sortOrder === 'asc' ? '↑' : '↓')}
-                    </th>
-                    {isAdmin && <th className="py-3 px-4 text-right">Actions</th>}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/60">
-                  {sortedAndFilteredMeals.map((item) => (
-                    <tr key={item._id} className="hover:bg-slate-800/40 transition-colors">
-                      <td className="py-3.5 px-4 font-semibold text-white">
-                        {item.username || 'Member'}
-                      </td>
-                      <td className="py-3.5 px-4 font-extrabold text-blue-400">
-                        {item.numberOfMeal} Meals
-                      </td>
-                      <td className="py-3.5 px-4 text-slate-400">
+            <>
+              <div className="md:hidden space-y-2.5">
+                {sortedAndFilteredMeals.map((item) => (
+                  <div key={item._id} className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800/90 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-white truncate">{item.username || 'Member'}</p>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
                         {item.date ? new Date(item.date).toLocaleDateString() : 'N/A'}
-                      </td>
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="px-2.5 py-1 rounded-lg bg-blue-500/15 border border-blue-500/30 font-extrabold text-xs text-blue-300 tabular-nums">
+                        {item.numberOfMeal} Meals
+                      </span>
                       {isAdmin && (
-                        <td className="py-3.5 px-4 text-right">
-                          <button
-                            onClick={() => handleDeleteMeal(item._id)}
-                            disabled={deleteMealMutation.isPending}
-                            className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-all"
-                            title="Delete meal entry"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </td>
+                        <button
+                          onClick={() => handleDeleteMeal(item._id)}
+                          disabled={deleteMealMutation.isPending}
+                          className="p-2 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-xl transition-all"
+                          aria-label="Delete meal entry"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
                       )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div tabIndex={0} role="region" aria-label="All Meal Logs" className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="border-b border-slate-800 text-slate-400 font-bold uppercase tracking-wider">
+                      <th className="py-3 px-4 cursor-pointer hover:text-white" onClick={() => toggleSort('name')}>
+                        Member Name {sortField === 'name' && (sortOrder === 'asc' ? '↑' : '↓')}
+                      </th>
+                      <th className="py-3 px-4 cursor-pointer hover:text-white" onClick={() => toggleSort('meals')}>
+                        Meals Count {sortField === 'meals' && (sortOrder === 'asc' ? '↑' : '↓')}
+                      </th>
+                      <th className="py-3 px-4 cursor-pointer hover:text-white" onClick={() => toggleSort('date')}>
+                        Date {sortField === 'date' && (sortOrder === 'asc' ? '↑' : '↓')}
+                      </th>
+                      {isAdmin && <th className="py-3 px-4 text-right">Actions</th>}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60">
+                    {sortedAndFilteredMeals.map((item) => (
+                      <tr key={item._id} className="hover:bg-slate-800/40 transition-colors">
+                        <td className="py-3.5 px-4 font-semibold text-white">
+                          {item.username || 'Member'}
+                        </td>
+                        <td className="py-3.5 px-4 font-extrabold text-blue-400 tabular-nums">
+                          {item.numberOfMeal} Meals
+                        </td>
+                        <td className="py-3.5 px-4 text-slate-400">
+                          {item.date ? new Date(item.date).toLocaleDateString() : 'N/A'}
+                        </td>
+                        {isAdmin && (
+                          <td className="py-3.5 px-4 text-right">
+                            <button
+                              onClick={() => handleDeleteMeal(item._id)}
+                              disabled={deleteMealMutation.isPending}
+                              className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-all"
+                              title="Delete meal entry"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </div>
       )}
@@ -795,22 +825,22 @@ export const Meals: React.FC = () => {
             )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-            <div className="glass-card p-6 rounded-2xl border border-slate-800">
-              <span className="text-xs font-bold uppercase text-slate-400">Grand Total Mess Meals</span>
-              <p className="text-3xl font-extrabold text-white mt-2">{grandTotalMeals} Meals</p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
+            <div className="kpi-card p-5 sm:p-6 rounded-2xl sm:rounded-3xl">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Grand Total Mess Meals</span>
+              <p className="text-2xl sm:text-3xl font-extrabold text-white mt-2 tabular-nums">{grandTotalMeals} Meals</p>
               <p className="text-xs text-blue-400 font-medium mt-1">Accumulated across selected criteria</p>
             </div>
 
-            <div className="glass-card p-6 rounded-2xl border border-slate-800">
-              <span className="text-xs font-bold uppercase text-slate-400">Current Cost Per Meal</span>
-              <p className="text-3xl font-extrabold text-amber-400 mt-2">৳{mealRate.toFixed(2)}</p>
+            <div className="kpi-card p-5 sm:p-6 rounded-2xl sm:rounded-3xl">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Current Cost Per Meal</span>
+              <p className="text-2xl sm:text-3xl font-extrabold text-amber-400 mt-2 tabular-nums">৳{mealRate.toFixed(2)}</p>
               <p className="text-xs text-slate-400 font-medium mt-1">Based on monthly bazaar expenses</p>
             </div>
 
-            <div className="glass-card p-6 rounded-2xl border border-slate-800">
-              <span className="text-xs font-bold uppercase text-slate-400">Filtered Members Count</span>
-              <p className="text-3xl font-extrabold text-emerald-400 mt-2">{userMealSummary.length} Members</p>
+            <div className="kpi-card p-5 sm:p-6 rounded-2xl sm:rounded-3xl">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Filtered Members</span>
+              <p className="text-2xl sm:text-3xl font-extrabold text-emerald-400 mt-2 tabular-nums">{userMealSummary.length} Members</p>
               <p className="text-xs text-emerald-400 font-medium mt-1">Showing active meals summary</p>
             </div>
           </div>

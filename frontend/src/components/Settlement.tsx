@@ -210,46 +210,102 @@ export const Settlement: React.FC = () => {
       </div>
 
       {/* KPI Overview Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-5">
-        <div className="glass-card p-6 rounded-2xl border border-slate-800">
-          <span className="text-xs font-bold uppercase text-slate-400">Live Meal Rate</span>
-          <p className="text-3xl font-extrabold text-amber-400 mt-2">৳{liveMealRate.toFixed(2)}</p>
-          <p className="text-xs text-slate-400 mt-1">৳{totalExpense.toLocaleString()} ÷ {totalMeals} Meals</p>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
+        <div className="kpi-card p-4 sm:p-6 rounded-2xl sm:rounded-3xl">
+          <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-400">Live Meal Rate</span>
+          <p className="text-xl sm:text-3xl font-extrabold text-amber-400 mt-2 tabular-nums">৳{liveMealRate.toFixed(2)}</p>
+          <p className="text-[11px] text-slate-400 mt-1 tabular-nums">৳{totalExpense.toLocaleString()} ÷ {totalMeals} Meals</p>
         </div>
 
-        <div className="glass-card p-6 rounded-2xl border border-slate-800">
-          <span className="text-xs font-bold uppercase text-slate-400">Rent Share / Person</span>
-          <p className="text-3xl font-extrabold text-blue-400 mt-2">৳{perPersonRent.toLocaleString()}</p>
-          <p className="text-xs text-slate-400 mt-1">৳{totalRentAmount.toLocaleString()} ÷ {membersCount} Members</p>
+        <div className="kpi-card p-4 sm:p-6 rounded-2xl sm:rounded-3xl">
+          <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-400">Rent / Person</span>
+          <p className="text-xl sm:text-3xl font-extrabold text-blue-400 mt-2 tabular-nums">৳{perPersonRent.toLocaleString()}</p>
+          <p className="text-[11px] text-slate-400 mt-1 tabular-nums">৳{totalRentAmount.toLocaleString()} ÷ {membersCount} Members</p>
         </div>
 
-        <div className="glass-card p-6 rounded-2xl border border-slate-800">
-          <span className="text-xs font-bold uppercase text-slate-400">Total Member Refunds</span>
-          <p className="text-3xl font-extrabold text-emerald-400 mt-2">৳{totalRefunds.toLocaleString()}</p>
-          <p className="text-xs text-emerald-400 font-medium mt-1">Surplus money to return</p>
+        <div className="kpi-card p-4 sm:p-6 rounded-2xl sm:rounded-3xl">
+          <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-400">Total Refunds</span>
+          <p className="text-xl sm:text-3xl font-extrabold text-emerald-400 mt-2 tabular-nums">৳{totalRefunds.toLocaleString()}</p>
+          <p className="text-[11px] text-emerald-400 font-medium mt-1">Surplus to return</p>
         </div>
 
-        <div className="glass-card p-6 rounded-2xl border border-slate-800">
-          <span className="text-xs font-bold uppercase text-slate-400">Total Member Dues</span>
-          <p className="text-3xl font-extrabold text-rose-400 mt-2">৳{totalDues.toLocaleString()}</p>
-          <p className="text-xs text-rose-400 font-medium mt-1">Pending money to collect</p>
+        <div className="kpi-card p-4 sm:p-6 rounded-2xl sm:rounded-3xl">
+          <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-400">Total Dues</span>
+          <p className="text-xl sm:text-3xl font-extrabold text-rose-400 mt-2 tabular-nums">৳{totalDues.toLocaleString()}</p>
+          <p className="text-[11px] text-rose-400 font-medium mt-1">Pending to collect</p>
         </div>
       </div>
 
-      {/* Settlement Master Ledger Table */}
-      <div className="glass-card p-6 rounded-2xl border border-slate-800 space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-          <h3 className="font-bold text-white text-lg flex items-center gap-2">
+      {/* Settlement Master Ledger */}
+      <div className="glass-card p-4 sm:p-6 rounded-3xl space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-4">
+          <h3 className="font-bold text-white text-base sm:text-lg flex items-center gap-2">
             <Scale className="w-5 h-5 text-emerald-400" />
             Master Financial Ledger Summary
           </h3>
-          <span className="text-xs text-slate-400">Formula: Net = Deposits - (Meals + Rent + Utility)</span>
+          <span className="text-[11px] text-slate-400">Formula: Deposits − (Meals + Rent + Utility)</span>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile Card Stack */}
+        <div className="md:hidden space-y-3">
+          {settlementData.map((item) => (
+            <div key={item.userId} className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800/90 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-600 text-white font-bold flex items-center justify-center text-xs shrink-0">
+                    {item.username[0]?.toUpperCase()}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-white truncate">{item.username}</p>
+                    <p className="text-[11px] text-slate-400">{item.userMeals} meals logged</p>
+                  </div>
+                </div>
+                <span className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1 shrink-0 ${
+                  item.status === 'refund'
+                    ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
+                    : 'bg-rose-500/10 text-rose-400 border border-rose-500/30'
+                }`}>
+                  {item.status === 'refund' ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
+                  {item.status === 'refund' ? 'Refund' : 'Due'}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+                  <span className="text-[10px] text-slate-400 block">Deposit</span>
+                  <span className="text-xs font-extrabold text-emerald-400 tabular-nums">৳{item.totalDeposit.toLocaleString()}</span>
+                </div>
+                <div className="p-2 rounded-xl bg-rose-500/10 border border-rose-500/20">
+                  <span className="text-[10px] text-slate-400 block">Total Cost</span>
+                  <span className="text-xs font-extrabold text-rose-400 tabular-nums">৳{item.totalCostShare.toLocaleString()}</span>
+                </div>
+                <div className={`p-2 rounded-xl border ${item.netPosition >= 0 ? 'bg-emerald-950/50 border-emerald-500/30' : 'bg-rose-950/50 border-rose-500/30'}`}>
+                  <span className="text-[10px] text-slate-400 block">Net</span>
+                  <span className={`text-xs font-extrabold tabular-nums ${item.netPosition >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                    {item.netPosition >= 0 ? `+৳${item.netPosition.toLocaleString()}` : `-৳${Math.abs(item.netPosition).toLocaleString()}`}
+                  </span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800/80 text-[11px] text-slate-400">
+                <div>Meal: <span className="text-slate-200 font-semibold tabular-nums">৳{item.mealCost.toLocaleString()}</span></div>
+                <div>Rent: <span className="text-slate-200 font-semibold tabular-nums">৳{item.rentCost.toLocaleString()}</span></div>
+                <div>Util: <span className="text-slate-200 font-semibold tabular-nums">৳{item.utilityCost.toLocaleString()}</span></div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop Master Table */}
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Master Financial Ledger Summary"
+          className="hidden md:block overflow-x-auto rounded-2xl border border-slate-800/80"
+        >
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-slate-800 text-slate-400 font-bold uppercase tracking-wider">
+              <tr className="border-b border-slate-800 bg-slate-900/80 text-slate-400 font-bold uppercase tracking-wider">
                 <th className="py-3.5 px-4">Member Name</th>
                 <th className="py-3.5 px-4">Meal Dep.</th>
                 <th className="py-3.5 px-4">Rent Dep.</th>
@@ -267,36 +323,36 @@ export const Settlement: React.FC = () => {
               {settlementData.map((item) => (
                 <tr key={item.userId} className="hover:bg-slate-800/40 transition-colors">
                   <td className="py-4 px-4 font-bold text-white flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-600 text-white font-bold flex items-center justify-center text-xs">
+                    <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-600 text-white font-bold flex items-center justify-center text-xs shrink-0">
                       {item.username[0]?.toUpperCase()}
                     </div>
                     <span>{item.username}</span>
                   </td>
-                  <td className="py-4 px-4 font-bold text-blue-400 text-sm">
+                  <td className="py-4 px-4 font-bold text-blue-400 text-sm tabular-nums">
                     ৳{item.mealDeposit.toLocaleString()}
                   </td>
-                  <td className="py-4 px-4 text-slate-300">
+                  <td className="py-4 px-4 text-slate-300 tabular-nums">
                     ৳{item.rentDeposit.toLocaleString()}
                   </td>
-                  <td className="py-4 px-4 text-slate-300">
+                  <td className="py-4 px-4 text-slate-300 tabular-nums">
                     ৳{item.utilityDeposit.toLocaleString()}
                   </td>
-                  <td className="py-4 px-4 font-bold text-emerald-400 bg-emerald-900/10">
+                  <td className="py-4 px-4 font-bold text-emerald-400 bg-emerald-900/10 tabular-nums">
                     ৳{item.totalDeposit.toLocaleString()}
                   </td>
-                  <td className="py-4 px-4 text-slate-300">
+                  <td className="py-4 px-4 text-slate-300 tabular-nums">
                     ৳{item.mealCost.toLocaleString()} <span className="text-[10px] text-slate-500 font-medium">({item.userMeals} Meals)</span>
                   </td>
-                  <td className="py-4 px-4 text-slate-300">
+                  <td className="py-4 px-4 text-slate-300 tabular-nums">
                     ৳{item.rentCost.toLocaleString()}
                   </td>
-                  <td className="py-4 px-4 text-slate-300">
+                  <td className="py-4 px-4 text-slate-300 tabular-nums">
                     ৳{item.utilityCost.toLocaleString()}
                   </td>
-                  <td className="py-4 px-4 font-bold text-rose-400 bg-rose-900/10">
+                  <td className="py-4 px-4 font-bold text-rose-400 bg-rose-900/10 tabular-nums">
                     ৳{item.totalCostShare.toLocaleString()}
                   </td>
-                  <td className={`py-4 px-4 font-extrabold text-sm ${item.netPosition >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                  <td className={`py-4 px-4 font-extrabold text-sm tabular-nums ${item.netPosition >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                     {item.netPosition >= 0 ? `+৳${item.netPosition.toLocaleString()}` : `-৳${Math.abs(item.netPosition).toLocaleString()}`}
                   </td>
                   <td className="py-4 px-4 text-right">

@@ -1,16 +1,16 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../api/client';
 import { checkIsAdmin } from '../utils/auth';
-import { 
-  Wallet, 
-  Receipt, 
-  UtensilsCrossed, 
-  Calculator, 
-  ArrowUpRight, 
-  ShieldCheck, 
-  RefreshCw, 
-  TrendingUp, 
+import {
+  Wallet,
+  Receipt,
+  UtensilsCrossed,
+  Calculator,
+  ArrowUpRight,
+  RefreshCw,
+  TrendingUp,
   Activity,
   CheckCircle,
   Users,
@@ -20,20 +20,26 @@ import {
   Lock,
   Eye,
   EyeOff,
-  X
+  X,
+  ChefHat,
+  Scale,
+  Plus,
+  ArrowRight,
 } from 'lucide-react';
 
 export const Dashboard: React.FC = () => {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const isAdmin = checkIsAdmin();
 
+  const [activityTab, setActivityTab] = useState<'deposits' | 'expenses'>('deposits');
   const [showResetModal, setShowResetModal] = useState(false);
   const [adminPassword, setAdminPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [resetError, setResetError] = useState('');
   const [resetSuccessMsg, setResetSuccessMsg] = useState('');
 
-  // Fetch pre-aggregated dashboard data in a single fast request
+  // Single aggregated dashboard request
   const { data: dashboardData, isLoading, isRefetching } = useQuery({
     queryKey: ['dashboard'],
     queryFn: async () => {
@@ -51,7 +57,7 @@ export const Dashboard: React.FC = () => {
         notices: Array.isArray(d.notices) ? d.notices : [],
       };
     },
-    refetchInterval: 30000, // Sync every 30s while tab is active (mutations invalidate immediately)
+    refetchInterval: 30000,
     refetchIntervalInBackground: false,
   });
 
@@ -118,55 +124,123 @@ export const Dashboard: React.FC = () => {
   };
 
   const pinnedNotice = summary.notices[0];
+  const utilizationPct =
+    summary.messTotalBalance > 0
+      ? Math.min((summary.messTotalExpense / summary.messTotalBalance) * 100, 100)
+      : 0;
+  const rawUtilization =
+    summary.messTotalBalance > 0
+      ? ((summary.messTotalExpense / summary.messTotalBalance) * 100).toFixed(1)
+      : '0.0';
+  const avgExpensePerMember =
+    summary.usersCount > 0 ? Math.round(summary.messTotalExpense / summary.usersCount) : 0;
 
   return (
-    <div className="space-y-8">
-      {/* Modern Emerald Hero Header */}
-      <div className="relative overflow-hidden p-8 rounded-3xl bg-gradient-to-r from-emerald-950 via-slate-900 to-teal-950 border border-emerald-500/20 shadow-2xl shadow-emerald-950/40">
-        <div className="absolute top-0 right-0 -mt-12 -mr-12 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
-        
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="px-3 py-1 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[11px] font-extrabold uppercase tracking-wider rounded-full flex items-center gap-1.5 shadow-sm">
-                <Sparkles className="w-3.5 h-3.5" />
-                Emerald Real-Time Dashboard
+    <div className="space-y-5 sm:space-y-6">
+      {/* Executive Command Header Card */}
+      <section className="glass-card relative overflow-hidden rounded-3xl p-5 sm:p-7">
+        <div
+          className="absolute -top-24 -right-20 w-72 h-72 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"
+          aria-hidden="true"
+        />
+        <div
+          className="absolute -bottom-24 left-1/3 w-64 h-64 bg-blue-500/10 rounded-full blur-3xl pointer-events-none"
+          aria-hidden="true"
+        />
+
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
+                <Sparkles className="w-3 h-3 text-emerald-400" />
+                Live Mess Pulse
               </span>
-              <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                <span className="w-2 h-2 bg-emerald-400 rounded-full animate-ping"></span>
-                Live 30s Sync
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-800/80 text-slate-300 border border-slate-700/70">
+                <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse" />
+                30s Auto-Sync
               </span>
             </div>
-            <h1 className="text-3xl font-extrabold text-white tracking-tight">Mess Financial Overview</h1>
-            <p className="text-sm text-slate-300 mt-1 max-w-xl">
-              Live tracking of member deposits, expenditures, daily meal counts, and automatic meal rate calculations.
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+              Mess Financial Overview
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-400 max-w-xl">
+              Real-time member deposits, bazaar expenses, meal rate calculation, and monthly settlement tracking.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 self-start md:self-auto">
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
+              type="button"
               onClick={handleRefresh}
               disabled={isLoading || isRefetching}
-              className="px-5 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-2xl shadow-lg shadow-emerald-600/30 border border-emerald-400/30 transition-all flex items-center gap-2.5 hover:scale-105 active:scale-95"
+              className="px-4 py-2.5 bg-slate-800/90 hover:bg-slate-700/90 text-white font-bold text-xs rounded-xl border border-slate-700 transition-all flex items-center gap-2 disabled:opacity-60"
             >
-              <RefreshCw className={`w-4 h-4 ${isRefetching ? 'animate-spin' : ''}`} />
-              <span>Sync Emerald Engine</span>
+              <RefreshCw className={`w-4 h-4 text-emerald-400 ${isRefetching ? 'animate-spin' : ''}`} />
+              <span>Sync Now</span>
             </button>
 
             {isAdmin && (
               <button
                 type="button"
                 onClick={handleOpenResetModal}
-                className="px-5 py-3 bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs rounded-2xl shadow-lg shadow-rose-900/40 border border-rose-400/30 transition-all flex items-center gap-2 hover:scale-105 active:scale-95"
+                className="px-4 py-2.5 bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 font-bold text-xs rounded-xl border border-rose-500/30 transition-all flex items-center gap-2"
                 title="Delete all monthly records to start a fresh month (Admin password required)"
               >
                 <RotateCcw className="w-4 h-4" />
-                <span>Reset Month Data</span>
+                <span>Reset Month</span>
               </button>
             )}
           </div>
         </div>
-      </div>
+
+        {/* Quick Action Strip (Great for Mobile & Desktop) */}
+        <div className="relative z-10 mt-5 pt-4 border-t border-slate-800/70 flex flex-wrap items-center gap-2">
+          {isAdmin && (
+            <>
+              <button
+                type="button"
+                onClick={() => navigate('/meals')}
+                className="px-3.5 py-2 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 text-blue-300 border border-blue-500/25 text-xs font-bold flex items-center gap-1.5 transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Bulk Add Meals</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/balances')}
+                className="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/25 text-xs font-bold flex items-center gap-1.5 transition-colors"
+              >
+                <Wallet className="w-3.5 h-3.5" />
+                <span>Add Deposit</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/expenses')}
+                className="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/25 text-xs font-bold flex items-center gap-1.5 transition-colors"
+              >
+                <Receipt className="w-3.5 h-3.5" />
+                <span>Add Expense</span>
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={() => navigate('/cooking-schedule')}
+            className="px-3.5 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-200 border border-slate-700/80 text-xs font-bold flex items-center gap-1.5 transition-colors"
+          >
+            <ChefHat className="w-3.5 h-3.5 text-amber-400" />
+            <span>Cooking Calendar</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/settlement')}
+            className="px-3.5 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-200 border border-slate-700/80 text-xs font-bold flex items-center gap-1.5 transition-colors"
+          >
+            <Scale className="w-3.5 h-3.5 text-teal-400" />
+            <span>Settlement Ledger</span>
+          </button>
+        </div>
+      </section>
 
       {/* Reset Success Banner */}
       {resetSuccessMsg && (
@@ -178,233 +252,318 @@ export const Dashboard: React.FC = () => {
           <button
             type="button"
             onClick={() => setResetSuccessMsg('')}
-            className="text-slate-400 hover:text-white p-1 rounded-lg"
+            className="text-slate-400 hover:text-white p-1.5 rounded-lg"
+            aria-label="Dismiss reset message"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
       )}
 
-      {/* Mess Notice Board Banner */}
+      {/* Pinned Notice Banner */}
       {pinnedNotice && (
-        <div className="p-4 bg-gradient-to-r from-amber-500/10 via-amber-600/5 to-slate-900 border border-amber-500/30 rounded-2xl flex items-center justify-between gap-4 shadow-lg">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-amber-500/20 text-amber-400 rounded-xl shrink-0">
-              <Sparkles className="w-5 h-5 animate-pulse" />
+        <div className="glass-card p-4 rounded-2xl border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="p-2 bg-amber-500/15 border border-amber-500/30 text-amber-400 rounded-xl shrink-0">
+              <Sparkles className="w-4 h-4" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold uppercase text-amber-400 tracking-wider">Announcement: {pinnedNotice.title}</span>
-                <span className="text-[10px] text-slate-400">• {new Date(pinnedNotice.date).toLocaleDateString()}</span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-bold uppercase text-amber-300 tracking-wider">
+                  {pinnedNotice.title}
+                </span>
+                <span className="text-[10px] text-slate-400">
+                  {new Date(pinnedNotice.date).toLocaleDateString()}
+                </span>
               </div>
-              <p className="text-xs text-slate-200 mt-0.5">{pinnedNotice.content}</p>
+              <p className="text-xs text-slate-200 mt-0.5 truncate">{pinnedNotice.content}</p>
             </div>
           </div>
-          <span className="text-[10px] text-amber-400 font-bold px-2 py-0.5 bg-amber-500/10 border border-amber-500/30 rounded-md shrink-0">
-            PINNED NOTICE
+          <span className="hidden sm:inline-flex text-[10px] text-amber-300 font-bold px-2.5 py-1 bg-amber-500/10 border border-amber-500/30 rounded-lg shrink-0">
+            Pinned
           </span>
         </div>
       )}
 
-      {/* 4 Green Theme KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        {/* 1. Total Mess Deposits */}
-        <div className="group relative p-6 rounded-2xl bg-slate-900/90 border border-emerald-500/20 hover:border-emerald-500/40 transition-all duration-300 shadow-lg shadow-emerald-950/20 hover:-translate-y-1">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-slate-400">Total Deposits</span>
-            <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 rounded-xl group-hover:scale-110 transition-transform">
-              <Wallet className="w-5 h-5" />
+      {/* 4 Premium Bento KPI Cards (2x2 on Mobile, 4-col on Desktop) */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
+        {/* 1. Total Deposits */}
+        <div className="kpi-card rounded-2xl sm:rounded-3xl p-4 sm:p-6">
+          <div className="absolute -right-6 -top-6 w-20 h-20 rounded-full bg-emerald-500/10 blur-xl pointer-events-none" />
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-400">
+              Total Deposits
+            </span>
+            <div className="p-2 sm:p-2.5 bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 rounded-xl shrink-0">
+              <Wallet className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
           </div>
-          <div className="mt-5">
-            <div className="text-3xl font-black text-white tracking-tight">
+          <div className="mt-3 sm:mt-4">
+            <div className="text-xl sm:text-3xl font-black text-white tracking-tight tabular-nums">
               ৳{isLoading ? '...' : summary.messTotalBalance.toLocaleString()}
             </div>
-            <p className="text-xs font-semibold text-emerald-400 mt-2 flex items-center gap-1">
-              <ArrowUpRight className="w-4 h-4" /> Live member money deposited
+            <p className="text-[11px] font-semibold text-emerald-400 mt-1.5 flex items-center gap-1">
+              <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Collected funds</span>
             </p>
           </div>
         </div>
 
         {/* 2. Total Expenses */}
-        <div className="group relative p-6 rounded-2xl bg-slate-900/90 border border-emerald-500/20 hover:border-emerald-500/40 transition-all duration-300 shadow-lg shadow-emerald-950/20 hover:-translate-y-1">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-slate-400">Total Expenses</span>
-            <div className="p-3 bg-teal-500/10 border border-teal-500/30 text-teal-400 rounded-xl group-hover:scale-110 transition-transform">
-              <Receipt className="w-5 h-5" />
+        <div className="kpi-card rounded-2xl sm:rounded-3xl p-4 sm:p-6">
+          <div className="absolute -right-6 -top-6 w-20 h-20 rounded-full bg-rose-500/10 blur-xl pointer-events-none" />
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-400">
+              Total Expenses
+            </span>
+            <div className="p-2 sm:p-2.5 bg-rose-500/10 border border-rose-500/25 text-rose-400 rounded-xl shrink-0">
+              <Receipt className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
           </div>
-          <div className="mt-5">
-            <div className="text-3xl font-black text-white tracking-tight">
+          <div className="mt-3 sm:mt-4">
+            <div className="text-xl sm:text-3xl font-black text-white tracking-tight tabular-nums">
               ৳{isLoading ? '...' : summary.messTotalExpense.toLocaleString()}
             </div>
-            <p className="text-xs font-semibold text-teal-400 mt-2 flex items-center gap-1">
-              <TrendingUp className="w-4 h-4" /> Bazaar & mess expenditures
+            <p className="text-[11px] font-semibold text-rose-400 mt-1.5 flex items-center gap-1">
+              <TrendingUp className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Bazaar &amp; bills</span>
             </p>
           </div>
         </div>
 
         {/* 3. Total Meals */}
-        <div className="group relative p-6 rounded-2xl bg-slate-900/90 border border-emerald-500/20 hover:border-emerald-500/40 transition-all duration-300 shadow-lg shadow-emerald-950/20 hover:-translate-y-1">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-slate-400">Total Meals</span>
-            <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 rounded-xl group-hover:scale-110 transition-transform">
-              <UtensilsCrossed className="w-5 h-5" />
+        <div className="kpi-card rounded-2xl sm:rounded-3xl p-4 sm:p-6">
+          <div className="absolute -right-6 -top-6 w-20 h-20 rounded-full bg-blue-500/10 blur-xl pointer-events-none" />
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-400">
+              Total Meals
+            </span>
+            <div className="p-2 sm:p-2.5 bg-blue-500/10 border border-blue-500/25 text-blue-400 rounded-xl shrink-0">
+              <UtensilsCrossed className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
           </div>
-          <div className="mt-5">
-            <div className="text-3xl font-black text-white tracking-tight">
-              {isLoading ? '...' : summary.totalMeals} <span className="text-xs text-slate-400 font-bold">Meals</span>
+          <div className="mt-3 sm:mt-4">
+            <div className="text-xl sm:text-3xl font-black text-white tracking-tight tabular-nums">
+              {isLoading ? '...' : summary.totalMeals}{' '}
+              <span className="text-xs font-bold text-slate-400">Meals</span>
             </div>
-            <p className="text-xs font-semibold text-emerald-400 mt-2">Logged count this month</p>
-          </div>
-        </div>
-
-        {/* 4. Live Meal Rate - Highlighted Neon Green Card */}
-        <div className="group relative p-6 rounded-2xl bg-gradient-to-br from-emerald-950 to-slate-900 border border-emerald-400/40 shadow-xl shadow-emerald-900/30 hover:-translate-y-1 transition-all duration-300">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-black uppercase tracking-wider text-emerald-300">Live Meal Rate</span>
-            <div className="p-3 bg-emerald-400/20 border border-emerald-400/40 text-emerald-300 rounded-xl group-hover:scale-110 transition-transform">
-              <Calculator className="w-5 h-5" />
-            </div>
-          </div>
-          <div className="mt-5">
-            <div className="text-3xl font-black text-emerald-400 tracking-tight">
-              ৳{isLoading ? '...' : summary.mealRate.toFixed(2)}
-            </div>
-            <p className="text-xs font-bold text-slate-300 mt-2">
-              (Total Expense ÷ Total Meals)
+            <p className="text-[11px] font-semibold text-blue-400 mt-1.5 truncate">
+              Logged this month
             </p>
           </div>
         </div>
-      </div>
 
-      {/* Main Section: Financial Health Widget + Recent Feeds */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Financial Status & Formula Card */}
-        <div className="lg:col-span-2 p-7 rounded-3xl bg-slate-900/90 border border-emerald-500/20 shadow-xl space-y-6">
-          <div className="flex items-center justify-between">
+        {/* 4. Live Meal Rate (Featured Spotlight Card) */}
+        <div className="kpi-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 border-emerald-500/35 bg-gradient-to-br from-emerald-950/60 via-slate-900/95 to-slate-950">
+          <div className="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-emerald-400/15 blur-xl pointer-events-none" />
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] sm:text-xs font-black uppercase tracking-wider text-emerald-300">
+              Live Meal Rate
+            </span>
+            <div className="p-2 sm:p-2.5 bg-emerald-400/15 border border-emerald-400/35 text-emerald-300 rounded-xl shrink-0">
+              <Calculator className="w-4 h-4 sm:w-5 sm:h-5" />
+            </div>
+          </div>
+          <div className="mt-3 sm:mt-4">
+            <div className="text-xl sm:text-3xl font-black text-emerald-400 tracking-tight tabular-nums">
+              ৳{isLoading ? '...' : summary.mealRate.toFixed(2)}
+            </div>
+            <p className="text-[11px] font-semibold text-slate-300 mt-1.5 truncate">
+              Per single meal
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Main 12-Col Bento Grid: Financial Breakdown + Tabbed Activity Feed */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6">
+        {/* Left 7 Cols: Financial Health & Formula */}
+        <div className="lg:col-span-7 glass-card rounded-3xl p-5 sm:p-7 flex flex-col justify-between space-y-6">
+          <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-xl">
+              <div className="p-2.5 bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 rounded-xl shrink-0">
                 <Activity className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="font-bold text-white text-lg">Financial Health & Meal Rate Formula</h3>
-                <p className="text-xs text-slate-400">Live ratio of expenses versus member deposit funds</p>
+                <h2 className="font-bold text-white text-base sm:text-lg">
+                  Financial Health &amp; Meal Formula
+                </h2>
+                <p className="text-xs text-slate-400">
+                  Deposit pool utilization and live per-meal cost breakdown
+                </p>
               </div>
             </div>
           </div>
 
-          {/* Green Formula Banner */}
-          <div className="p-4 rounded-2xl bg-emerald-950/60 border border-emerald-500/30 space-y-2">
-            <div className="flex items-center justify-between text-xs font-bold text-emerald-400">
-              <span className="uppercase tracking-wider">Meal Rate Dynamic Formula</span>
-              <span className="px-2 py-0.5 bg-emerald-500/20 border border-emerald-500/30 rounded text-[10px]">Real-Time Sync</span>
-            </div>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1 font-mono text-xs text-slate-200">
-              <span>
-                Meal Rate = <strong className="text-emerald-400">৳{summary.messTotalExpense.toLocaleString()}</strong> ÷ <strong className="text-emerald-300">{summary.totalMeals} Meals</strong>
+          {/* Formula Pill */}
+          <div className="p-4 rounded-2xl bg-slate-900/90 border border-emerald-500/25 space-y-2.5">
+            <div className="flex items-center justify-between text-[11px] font-bold text-emerald-400">
+              <span className="uppercase tracking-wider">Dynamic Meal Rate</span>
+              <span className="px-2 py-0.5 bg-emerald-500/15 border border-emerald-500/30 rounded-md text-[10px]">
+                Auto Calculated
               </span>
-              <span className="font-extrabold text-sm text-emerald-300 bg-emerald-500/20 px-3 py-1 rounded-xl border border-emerald-500/40">
+            </div>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 font-mono text-xs text-slate-300">
+              <span className="tabular-nums">
+                ৳{summary.messTotalExpense.toLocaleString()} ÷ {summary.totalMeals} Meals
+              </span>
+              <span className="font-extrabold text-sm text-emerald-300 bg-emerald-500/15 px-3 py-1.5 rounded-xl border border-emerald-500/30 self-start sm:self-auto tabular-nums">
                 = ৳{summary.mealRate.toFixed(2)} / meal
               </span>
             </div>
           </div>
 
-          {/* Budget Utilization Progress Bar */}
-          <div className="space-y-2">
-            <div className="flex justify-between text-xs font-bold text-slate-300">
-              <span>Expense Budget Utilization</span>
-              <span className="text-emerald-400">
-                {summary.messTotalBalance > 0 ? ((summary.messTotalExpense / summary.messTotalBalance) * 100).toFixed(1) : 0}%
-              </span>
+          {/* Utilization Bar */}
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between text-xs font-bold">
+              <span className="text-slate-300">Budget Utilization</span>
+              <span className="text-emerald-400 tabular-nums">{rawUtilization}% spent</span>
             </div>
-            <div className="w-full h-3 bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-700">
+            <div className="w-full h-3 bg-slate-900 rounded-full overflow-hidden p-0.5 border border-slate-800">
               <div
-                className="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-500"
-                style={{
-                  width: `${Math.min(
-                    summary.messTotalBalance > 0 ? (summary.messTotalExpense / summary.messTotalBalance) * 100 : 0,
-                    100
-                  )}%`,
-                }}
-              ></div>
+                className="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 rounded-full transition-all duration-500"
+                style={{ width: `${utilizationPct}%` }}
+              />
             </div>
           </div>
 
-          {/* Key Financial Badges */}
-          <div className="pt-4 grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-slate-800">
-            <div className="p-4 rounded-2xl bg-slate-800/50 border border-slate-700/60">
-              <span className="text-xs text-slate-400 font-semibold block">Available Cash Balance</span>
-              <p className="text-2xl font-black text-emerald-400 mt-1">৳{summary.currentAvailableBalance.toLocaleString()}</p>
-              <span className="text-[11px] text-slate-500">(Total Deposits minus Total Expenses)</span>
+          {/* 3 Compact Metric Sub-Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2 border-t border-slate-800/80">
+            <div className="p-4 rounded-2xl bg-slate-900/75 border border-slate-800/80">
+              <span className="text-[11px] font-semibold text-slate-400 block">Available Cash</span>
+              <p
+                className={`text-xl font-black mt-1 tabular-nums ${
+                  summary.currentAvailableBalance >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                }`}
+              >
+                ৳{summary.currentAvailableBalance.toLocaleString()}
+              </p>
+              <span className="text-[10px] text-slate-500">Deposits − Expenses</span>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-800/50 border border-slate-700/60">
-              <span className="text-xs text-slate-400 font-semibold block">Active Mess Members</span>
-              <p className="text-2xl font-black text-teal-400 mt-1">{summary.usersCount} Members</p>
-              <span className="text-[11px] text-slate-500">Registered users directory</span>
+            <div className="p-4 rounded-2xl bg-slate-900/75 border border-slate-800/80">
+              <span className="text-[11px] font-semibold text-slate-400 block">Mess Members</span>
+              <p className="text-xl font-black text-teal-400 mt-1 tabular-nums flex items-center gap-1.5">
+                <Users className="w-4 h-4 text-teal-400 shrink-0" />
+                {summary.usersCount}
+              </p>
+              <span className="text-[10px] text-slate-500">Active accounts</span>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-slate-900/75 border border-slate-800/80">
+              <span className="text-[11px] font-semibold text-slate-400 block">Avg Spend / Member</span>
+              <p className="text-xl font-black text-blue-400 mt-1 tabular-nums">
+                ৳{avgExpensePerMember.toLocaleString()}
+              </p>
+              <span className="text-[10px] text-slate-500">This month</span>
             </div>
           </div>
         </div>
 
-        {/* Modern Recent Activity Feeds */}
-        <div className="space-y-6">
-          {/* Recent Deposits */}
-          <div className="p-6 rounded-3xl bg-slate-900/90 border border-emerald-500/20 shadow-xl space-y-4">
-            <h3 className="font-bold text-white text-base flex items-center justify-between">
-              <span className="flex items-center gap-2">
-                <Wallet className="w-4 h-4 text-emerald-400" />
-                Recent Deposits
-              </span>
-              <span className="text-xs text-emerald-400 font-bold">Live</span>
-            </h3>
-
-            {summary.recentDeposits.length === 0 ? (
-              <p className="text-xs text-slate-500 py-4 text-center">No deposit records found.</p>
-            ) : (
-              <div className="divide-y divide-slate-800">
-                {summary.recentDeposits.map((d: any) => (
-                  <div key={d._id} className="py-2.5 flex items-center justify-between text-xs">
-                    <div>
-                      <p className="font-bold text-white">{d.username || 'Member'}</p>
-                      <p className="text-[11px] text-slate-400">{d.category || 'General Deposit'}</p>
-                    </div>
-                    <span className="font-black text-emerald-400">৳{Number(d.amount).toLocaleString()}</span>
-                  </div>
-                ))}
+        {/* Right 5 Cols: Switchable Recent Activity Feed */}
+        <div className="lg:col-span-5 glass-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between space-y-4">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-bold text-white text-base sm:text-lg">Recent Activity</h2>
+              <div className="flex items-center gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setActivityTab('deposits')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                    activityTab === 'deposits'
+                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  Deposits
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActivityTab('expenses')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                    activityTab === 'expenses'
+                      ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  Expenses
+                </button>
               </div>
-            )}
-          </div>
+            </div>
 
-          {/* Recent Expenses */}
-          <div className="p-6 rounded-3xl bg-slate-900/90 border border-emerald-500/20 shadow-xl space-y-4">
-            <h3 className="font-bold text-white text-base flex items-center justify-between">
-              <span className="flex items-center gap-2">
-                <Receipt className="w-4 h-4 text-teal-400" />
-                Recent Expenses
-              </span>
-              <span className="text-xs text-teal-400 font-bold">Live</span>
-            </h3>
-
-            {summary.recentExpenses.length === 0 ? (
-              <p className="text-xs text-slate-500 py-4 text-center">No expense records found.</p>
+            {activityTab === 'deposits' ? (
+              summary.recentDeposits.length === 0 ? (
+                <div className="py-10 text-center text-xs text-slate-500">
+                  No deposit records found yet.
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {summary.recentDeposits.map((d: any) => (
+                    <div
+                      key={d._id}
+                      className="p-3.5 rounded-2xl bg-slate-900/75 border border-slate-800/80 flex items-center justify-between gap-3"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/25 text-emerald-300 font-bold text-xs flex items-center justify-center shrink-0">
+                          {(d.username || 'M')[0].toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-white truncate">{d.username || 'Member'}</p>
+                          <p className="text-[11px] text-slate-400 truncate">
+                            {d.category || 'General Deposit'}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="font-extrabold text-sm text-emerald-400 tabular-nums shrink-0">
+                        +৳{Number(d.amount).toLocaleString()}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )
+            ) : summary.recentExpenses.length === 0 ? (
+              <div className="py-10 text-center text-xs text-slate-500">
+                No expense records found yet.
+              </div>
             ) : (
-              <div className="divide-y divide-slate-800">
+              <div className="space-y-2.5">
                 {summary.recentExpenses.map((ex: any) => (
-                  <div key={ex._id} className="py-2.5 flex items-center justify-between text-xs">
-                    <div>
-                      <p className="font-bold text-white">{ex.summary || ex.itemDetails || 'Bazaar'}</p>
-                      <p className="text-[11px] text-slate-400">By {ex.username || 'Member'}</p>
+                  <div
+                    key={ex._id}
+                    className="p-3.5 rounded-2xl bg-slate-900/75 border border-slate-800/80 flex items-center justify-between gap-3"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-9 h-9 rounded-xl bg-rose-500/15 border border-rose-500/25 text-rose-300 font-bold text-xs flex items-center justify-center shrink-0">
+                        <Receipt className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-white truncate">
+                          {ex.summary || ex.itemDetails || 'Bazaar'}
+                        </p>
+                        <p className="text-[11px] text-slate-400 truncate">
+                          By {ex.username || 'Member'}
+                        </p>
+                      </div>
                     </div>
-                    <span className="font-black text-rose-400">৳{Number(ex.amount).toLocaleString()}</span>
+                    <span className="font-extrabold text-sm text-rose-400 tabular-nums shrink-0">
+                      -৳{Number(ex.amount).toLocaleString()}
+                    </span>
                   </div>
                 ))}
               </div>
             )}
           </div>
+
+          <button
+            type="button"
+            onClick={() => navigate(activityTab === 'deposits' ? '/balances/list' : '/expenses/list')}
+            className="w-full py-2.5 px-4 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 text-xs font-bold text-slate-300 hover:text-white flex items-center justify-center gap-2 transition-colors"
+          >
+            <span>View All {activityTab === 'deposits' ? 'Deposits' : 'Expenses'}</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
         </div>
-      </div>
+      </section>
 
       {/* Admin Password Confirmation Modal for Month Reset */}
       {showResetModal && isAdmin && (
@@ -425,6 +584,7 @@ export const Dashboard: React.FC = () => {
                 onClick={() => setShowResetModal(false)}
                 disabled={resetMutation.isPending}
                 className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800"
+                aria-label="Close modal"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -467,6 +627,7 @@ export const Dashboard: React.FC = () => {
                     onClick={() => setShowPassword((prev) => !prev)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
                     tabIndex={-1}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
