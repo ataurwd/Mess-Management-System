@@ -33,65 +33,25 @@ export const Dashboard: React.FC = () => {
   const [resetError, setResetError] = useState('');
   const [resetSuccessMsg, setResetSuccessMsg] = useState('');
 
-  // Fetch live raw lists for real-time calculations
+  // Fetch pre-aggregated dashboard data in a single fast request
   const { data: dashboardData, isLoading, isRefetching } = useQuery({
     queryKey: ['dashboard'],
     queryFn: async () => {
-      const [balancesRes, expensesRes, mealsRes, usersRes] = await Promise.allSettled([
-        api.get('/v1/balance/getBalances'),
-        api.get('/v1/expense/getExpenses'),
-        api.get('/v1/meal/getMeals'),
-        api.get('/v1/user/getUsers'),
-      ]);
-
-      let totalBalance = 0;
-      let totalExpense = 0;
-      let totalMeals = 0;
-      let usersCount = 0;
-      let recentDeposits: any[] = [];
-      let recentExpenses: any[] = [];
-
-      // 1. Sum up all member deposits
-      if (balancesRes.status === 'fulfilled' && balancesRes.value.data?.data) {
-        const deposits = Array.isArray(balancesRes.value.data.data) ? balancesRes.value.data.data : [];
-        totalBalance = deposits.reduce((sum: number, item: any) => sum + (Number(item.amount) || 0), 0);
-        recentDeposits = deposits.slice(0, 3);
-      }
-
-      // 2. Sum up all mess expenses
-      if (expensesRes.status === 'fulfilled' && expensesRes.value.data?.data) {
-        const expenses = Array.isArray(expensesRes.value.data.data) ? expensesRes.value.data.data : [];
-        totalExpense = expenses.reduce((sum: number, item: any) => sum + (Number(item.amount) || 0), 0);
-        recentExpenses = expenses.slice(0, 3);
-      }
-
-      // 3. Sum up all member meals
-      if (mealsRes.status === 'fulfilled' && mealsRes.value.data?.data) {
-        const meals = Array.isArray(mealsRes.value.data.data) ? mealsRes.value.data.data : [];
-        totalMeals = meals.reduce((sum: number, item: any) => sum + (Number(item.numberOfMeal) || 0), 0);
-      }
-
-      // 4. Count users
-      if (usersRes.status === 'fulfilled' && usersRes.value.data?.data) {
-        usersCount = Array.isArray(usersRes.value.data.data) ? usersRes.value.data.data.length : 0;
-      }
-
-      // Formula: Meal Rate = Total Expense / Total Meals
-      const mealRate = totalMeals > 0 ? totalExpense / totalMeals : 0;
-      const currentAvailableBalance = totalBalance - totalExpense;
-
+      const res = await api.get('/v1/mess/dashboard');
+      const d = res.data?.data || {};
       return {
-        messTotalBalance: totalBalance,
-        messTotalExpense: totalExpense,
-        totalMeals,
-        mealRate,
-        currentAvailableBalance,
-        usersCount,
-        recentDeposits,
-        recentExpenses,
+        messTotalBalance: Number(d.messTotalBalance) || 0,
+        messTotalExpense: Number(d.messTotalExpense) || 0,
+        totalMeals: Number(d.totalMeals) || 0,
+        mealRate: Number(d.mealRate) || 0,
+        currentAvailableBalance: Number(d.currentAvailableBalance) || 0,
+        usersCount: Number(d.usersCount) || 0,
+        recentDeposits: Array.isArray(d.recentDeposits) ? d.recentDeposits : [],
+        recentExpenses: Array.isArray(d.recentExpenses) ? d.recentExpenses : [],
+        notices: Array.isArray(d.notices) ? d.notices : [],
       };
     },
-    refetchInterval: 15000, // Sync every 15s while tab is active (mutations invalidate immediately)
+    refetchInterval: 30000, // Sync every 30s while tab is active (mutations invalidate immediately)
     refetchIntervalInBackground: false,
   });
 
@@ -104,6 +64,7 @@ export const Dashboard: React.FC = () => {
     usersCount: 0,
     recentDeposits: [],
     recentExpenses: [],
+    notices: [],
   };
 
   const handleRefresh = () => {
@@ -156,19 +117,7 @@ export const Dashboard: React.FC = () => {
     resetMutation.mutate(adminPassword);
   };
 
-  // Fetch notices
-  const { data: notices = [] } = useQuery<any[]>({
-    queryKey: ['notices'],
-    queryFn: async () => {
-      try {
-        const res = await api.get('/v1/notice');
-        const list = res.data?.data;
-        return Array.isArray(list) ? list : [];
-      } catch (e) { return []; }
-    },
-  });
-
-  const pinnedNotice = notices[0];
+  const pinnedNotice = summary.notices[0];
 
   return (
     <div className="space-y-8">
@@ -185,7 +134,7 @@ export const Dashboard: React.FC = () => {
               </span>
               <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                 <span className="w-2 h-2 bg-emerald-400 rounded-full animate-ping"></span>
-                Live 15s Sync
+                Live 30s Sync
               </span>
             </div>
             <h1 className="text-3xl font-extrabold text-white tracking-tight">Mess Financial Overview</h1>

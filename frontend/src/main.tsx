@@ -10,6 +10,8 @@ const queryClient = new QueryClient({
     queries: {
       refetchOnWindowFocus: false,
       staleTime: 1000 * 60 * 5, // 5 minutes stale time
+      gcTime: 1000 * 60 * 15, // Keep cached data in memory for 15 minutes
+      retry: 1,
     },
   },
 });

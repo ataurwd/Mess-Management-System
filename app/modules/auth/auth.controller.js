@@ -61,7 +61,7 @@ module.exports = class AuthController {
 
     async prepareToken(req, res, next) {
         try {
-            const mess = await MessModel.findById(req.user.messId);
+            const mess = await MessModel.findById(req.user.messId, '_id messusername').lean();
             req.auth = {
                 id: req.user._id,
                 username: req.user.username,

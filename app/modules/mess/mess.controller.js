@@ -44,6 +44,15 @@ class MessController {
             return res.status(status).json(response.error(false, e.message || 'Failed to reset mess data', `${e}`));
         }
     }
+
+    static async dashboard(req, res) {
+        try {
+            const data = await MessLib.getDashboardData(req.auth.messId);
+            return res.status(200).json(response.single(true, 'Dashboard summary', data));
+        } catch (e) {
+            return res.status(500).json(response.error(false, 'An error occur', `${e}`));
+        }
+    }
 }
 
 module.exports = MessController;

@@ -26,10 +26,9 @@ module.exports = class AuthValidation {
         else next();
     }
 
-    // status(409)
     async checkMessExistOrNot(mess) {
         try {
-            const response = await MessModel.findOne(mess);
+            const response = await MessModel.findOne(mess, '_id').lean();
             if (response) {
                 return { success: false, message: `${mess.messusername} is exist, please try another name` };
             }
@@ -42,7 +41,7 @@ module.exports = class AuthValidation {
     // status(409)
     async checkEmailExistOrNot(email) {
         try {
-            const response = await UserModel.findOne(email);
+            const response = await UserModel.findOne(email, '_id').lean();
             if (response !== null) {
                 return {
                     success: false, message: `${email.email} is exist, please try another email`,
@@ -57,7 +56,7 @@ module.exports = class AuthValidation {
     // status(40!)
     async checkUser(email) {
         try {
-            const response = await UserModel.findOne(email);
+            const response = await UserModel.findOne(email).lean();
             if (response) return { success: true, data: response };
             return { success: false, message: `${email.email} is not exist, please signup or try valid registered email` };
         } catch (e) {

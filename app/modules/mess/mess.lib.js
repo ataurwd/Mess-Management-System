@@ -12,6 +12,7 @@ const UtilityPaymentModel = require('../utility/utilityPayment.model');
 const BazaarModel = require('../bazaar/bazaar.model');
 const CookingModel = require('../cooking/cooking.model');
 const NoticeModel = require('../notice/notice.model');
+const CategoryModel = require('../category/category.model');
 
 class MessLib {
     static async userSummary(currentMonthFirstDate, currentMonthLastDate, userId, messId) {
@@ -109,6 +110,68 @@ class MessLib {
             bazaarDuties: bazaarDuties.deletedCount || 0,
             cookingSchedules: cookingSchedules.deletedCount || 0,
             notices: notices.deletedCount || 0,
+        };
+    }
+
+    static async getDashboardData(messId) {
+        const [balances, expenses, meals, users, categories, notices] = await Promise.all([
+            BalanceModel.find({ messId }, '_id userId categoryId amount date').sort({ date: -1 }).lean(),
+            ExpenseModel.find({ messId }, '_id userId categoryId amount summary itemDetails date').sort({ date: -1 }).lean(),
+            MealModel.find({ messId }, 'numberOfMeal').lean(),
+            UserModel.find({ messId }, '_id username').lean(),
+            CategoryModel.find({ messId }, '_id name').lean(),
+            NoticeModel.find({ messId }).sort({ isPinned: -1, date: -1 }).limit(5).lean(),
+        ]);
+
+        const userMap = new Map(users.map(u => [u._id.toString(), u.username]));
+        const catMap = new Map(categories.map(c => [c._id.toString(), c.name]));
+
+        let messTotalBalance = 0;
+        balances.forEach((b) => {
+            messTotalBalance += Number(b.amount) || 0;
+        });
+
+        let messTotalExpense = 0;
+        expenses.forEach((ex) => {
+            messTotalExpense += Number(ex.amount) || 0;
+        });
+
+        let totalMeals = 0;
+        meals.forEach((m) => {
+            totalMeals += Number(m.numberOfMeal) || 0;
+        });
+
+        const mealRate = totalMeals > 0 ? messTotalExpense / totalMeals : 0;
+        const currentAvailableBalance = messTotalBalance - messTotalExpense;
+
+        const recentDeposits = balances.slice(0, 3).map(d => ({
+            _id: d._id,
+            amount: d.amount,
+            date: d.date,
+            username: d.userId ? (userMap.get(d.userId.toString()) || 'Member') : 'Member',
+            category: d.categoryId ? (catMap.get(d.categoryId.toString()) || 'General Deposit') : 'General Deposit',
+        }));
+
+        const recentExpenses = expenses.slice(0, 3).map(ex => ({
+            _id: ex._id,
+            amount: ex.amount,
+            date: ex.date,
+            summary: ex.summary,
+            itemDetails: ex.itemDetails,
+            username: ex.userId ? (userMap.get(ex.userId.toString()) || 'Member') : 'Member',
+            category: ex.categoryId ? (catMap.get(ex.categoryId.toString()) || 'N/A') : 'N/A',
+        }));
+
+        return {
+            messTotalBalance,
+            messTotalExpense,
+            totalMeals,
+            mealRate,
+            currentAvailableBalance,
+            usersCount: users.length,
+            recentDeposits,
+            recentExpenses,
+            notices,
         };
     }
 }
