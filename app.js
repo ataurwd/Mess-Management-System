@@ -70,7 +70,7 @@ app.use('/api', (req, res, next) => {
 
 // Fast health check (no auth or DB hit) for uptime checks / keep-warm
 app.get('/api/health', (req, res) => {
-    res.status(200).json({ ok: true, uptime: Math.round(process.uptime()) });
+    res.status(200).json({ ok: true, uptime: Math.round(process.uptime()), node: process.version });
 });
 
 // Ensure MongoDB connection is ready before handling API routes (critical for Vercel serverless)
@@ -86,6 +86,7 @@ app.use('/api', async (req, res, next) => {
             success: false,
             message: 'Database connection failed',
             error: err.message,
+            diag: err.uriDiag || null,
         });
     }
 });

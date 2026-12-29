@@ -28,6 +28,21 @@ function sanitizeMongoUri(rawUri) {
     return uri.replace(/%(?![0-9A-Fa-f]{2})/g, '%25');
 }
 
+function getSafeUriDiagnostics(rawUri, sanitizedUri) {
+    const raw = String(rawUri || '');
+    const clean = String(sanitizedUri || '');
+    return {
+        node: process.version,
+        rawLen: raw.length,
+        cleanLen: clean.length,
+        startsWithMongo: clean.startsWith('mongodb://') || clean.startsWith('mongodb+srv://'),
+        hasQuotes: /["']/.test(raw),
+        hasWhitespace: /\s/.test(raw),
+        hasPercent: /%/.test(raw),
+        atCount: (clean.match(/@/g) || []).length,
+    };
+}
+
 async function connectDB() {
     if (cached.conn && mongoose.connection.readyState === 1) {
         return cached.conn;
@@ -62,7 +77,8 @@ async function connectDB() {
             return mongooseInstance;
         }).catch((err) => {
             cached.promise = null;
-            console.error('MongoDB connection error:', err);
+            err.uriDiag = getSafeUriDiagnostics(process.env.DB_URL, mongoUri);
+            console.error('MongoDB connection error:', err.message, err.uriDiag);
             throw err;
         });
     }
