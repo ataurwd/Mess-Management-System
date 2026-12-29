@@ -86,7 +86,6 @@ app.use('/api', async (req, res, next) => {
             success: false,
             message: 'Database connection failed',
             error: err.message,
-            diag: err.uriDiag || null,
         });
     }
 });

@@ -8,6 +8,9 @@
     "build": "node init && npm --prefix frontend install && npm --prefix frontend run build",
     "postinstall": "npm --prefix frontend install && npm --prefix frontend run build"
   },
+  "engines": {
+    "node": "22.x"
+  },
   "keywords": [
     "api"
   ],
