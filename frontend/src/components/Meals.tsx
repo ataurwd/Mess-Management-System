@@ -151,8 +151,8 @@ export const Meals: React.FC = () => {
 
   const adjustMemberMeal = (userId: string, delta: number) => {
     setMealCounts((prev) => {
-      const cur = parseFloat(prev[userId] || '0') || 0;
-      const next = Math.max(0, Math.min(20, Math.round((cur + delta) * 2) / 2));
+      const cur = parseInt(prev[userId] || '0', 10) || 0;
+      const next = Math.max(0, Math.min(20, cur + delta));
       return { ...prev, [userId]: String(next) };
     });
   };
@@ -462,7 +462,7 @@ export const Meals: React.FC = () => {
                         <div className="flex items-center gap-2 self-end sm:self-auto">
                           <button
                             type="button"
-                            onClick={() => adjustMemberMeal(u._id, -0.5)}
+                            onClick={() => adjustMemberMeal(u._id, -1)}
                             className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-sm flex items-center justify-center transition-colors"
                             aria-label={`Decrease meal for ${displayName}`}
                           >
@@ -470,7 +470,7 @@ export const Meals: React.FC = () => {
                           </button>
                           <input
                             type="number"
-                            step="0.5"
+                            step="1"
                             min="0"
                             max="20"
                             value={countVal}
@@ -484,7 +484,7 @@ export const Meals: React.FC = () => {
                           />
                           <button
                             type="button"
-                            onClick={() => adjustMemberMeal(u._id, 0.5)}
+                            onClick={() => adjustMemberMeal(u._id, 1)}
                             className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-sm flex items-center justify-center transition-colors"
                             aria-label={`Increase meal for ${displayName}`}
                           >
