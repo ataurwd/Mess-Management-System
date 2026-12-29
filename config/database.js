@@ -13,6 +13,21 @@ if (!process.env.RENDER && !process.env.VERCEL) {
 
 const cached = global.__mongooseCache || (global.__mongooseCache = { conn: null, promise: null });
 
+function sanitizeMongoUri(rawUri) {
+    let uri = String(rawUri || '').trim();
+    if (uri.startsWith('DB_URL=')) {
+        uri = uri.slice('DB_URL='.length).trim();
+    }
+    if (
+        (uri.startsWith('"') && uri.endsWith('"'))
+        || (uri.startsWith("'") && uri.endsWith("'"))
+    ) {
+        uri = uri.slice(1, -1).trim();
+    }
+    // Encode stray '%' characters (not followed by 2 hex digits) so Node url.parse does not throw URI malformed
+    return uri.replace(/%(?![0-9A-Fa-f]{2})/g, '%25');
+}
+
 async function connectDB() {
     if (cached.conn && mongoose.connection.readyState === 1) {
         return cached.conn;
@@ -22,10 +37,12 @@ async function connectDB() {
         throw new Error('DB_URL environment variable is not set');
     }
 
+    const mongoUri = sanitizeMongoUri(process.env.DB_URL);
+
     if (!cached.promise) {
         const isServerless = Boolean(process.env.VERCEL);
         cached.promise = mongoose.connect(
-            process.env.DB_URL,
+            mongoUri,
             {
                 useNewUrlParser: true,
                 useUnifiedTopology: true,
