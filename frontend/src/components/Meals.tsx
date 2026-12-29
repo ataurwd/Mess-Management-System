@@ -45,9 +45,8 @@ export const Meals: React.FC = () => {
   const isSummaryView = location.pathname.includes('/summary');
   const isListView = location.pathname.includes('/list') || (!isAdmin && !isSummaryView);
 
-  // Input States for Log Meal Form
-  const [selectedUser, setSelectedUser] = useState('');
-  const [numberOfMeal, setNumberOfMeal] = useState(1);
+  // Input States for Bulk Log Meal Form
+  const [mealCounts, setMealCounts] = useState<Record<string, string>>({});
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -71,10 +70,20 @@ export const Meals: React.FC = () => {
   });
 
   React.useEffect(() => {
-    if (users.length > 0 && !selectedUser) {
-      setSelectedUser(users[0]._id);
+    if (users.length > 0) {
+      setMealCounts((prev) => {
+        const next = { ...prev };
+        let changed = false;
+        users.forEach((u) => {
+          if (next[u._id] === undefined) {
+            next[u._id] = '0';
+            changed = true;
+          }
+        });
+        return changed ? next : prev;
+      });
     }
-  }, [users, selectedUser]);
+  }, [users]);
 
   // 2. TanStack Query: Fetch Meals
   const { data: mealsList = [], isLoading: fetchingList } = useQuery<MealLogItem[]>({
@@ -96,26 +105,30 @@ export const Meals: React.FC = () => {
     },
   });
 
-  // 4. TanStack Mutation: Add Meal
-  const addMealMutation = useMutation({
-    mutationFn: async (payload: { userId: string; numberOfMeal: number; date: string }) => {
-      const res = await api.post('/v1/meal/addMeal', payload);
-      if (!res.data.success && res.data.status === false) {
-        throw new Error(res.data.message || 'Failed to add meal');
+  // 4. TanStack Mutation: Bulk Add Meals for Selected Date
+  const addBulkMealsMutation = useMutation({
+    mutationFn: async (payload: { date: string; meals: Array<{ userId: string; numberOfMeal: number }> }) => {
+      const res = await api.post('/v1/meal/addBulkMeals', payload);
+      if (res.data?.success === false) {
+        throw new Error(res.data?.message || 'Failed to add meals');
       }
       return res.data;
     },
-    onSuccess: () => {
-      setMessage('Meal entry logged successfully!');
-      setNumberOfMeal(1);
+    onSuccess: (res) => {
+      setMessage(res?.message || 'All member meals logged successfully!');
       setError('');
+      const resetMap: Record<string, string> = {};
+      users.forEach((u) => {
+        resetMap[u._id] = '0';
+      });
+      setMealCounts(resetMap);
 
       queryClient.invalidateQueries({ queryKey: ['meals'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['mealRate'] });
     },
     onError: (err: any) => {
-      setError(err.response?.data?.message || err.message || 'Error submitting meal');
+      setError(err.response?.data?.message || err.message || 'Error submitting meals');
     },
   });
 
@@ -132,16 +145,47 @@ export const Meals: React.FC = () => {
     },
   });
 
-  const handleAddMeal = (e: React.FormEvent) => {
+  const setMemberMeal = (userId: string, val: string) => {
+    setMealCounts((prev) => ({ ...prev, [userId]: val }));
+  };
+
+  const adjustMemberMeal = (userId: string, delta: number) => {
+    setMealCounts((prev) => {
+      const cur = parseFloat(prev[userId] || '0') || 0;
+      const next = Math.max(0, Math.min(20, Math.round((cur + delta) * 2) / 2));
+      return { ...prev, [userId]: String(next) };
+    });
+  };
+
+  const applyPresetToAll = (count: number) => {
+    const updated: Record<string, string> = {};
+    users.forEach((u) => {
+      updated[u._id] = String(count);
+    });
+    setMealCounts(updated);
+  };
+
+  const handleBulkAddMeals = (e: React.FormEvent) => {
     e.preventDefault();
     if (!isAdmin) return;
     setMessage('');
     setError('');
 
-    addMealMutation.mutate({
-      userId: selectedUser,
-      numberOfMeal: Number(numberOfMeal),
-      date: new Date(date).toISOString(),
+    const entries = users
+      .map((u) => ({
+        userId: u._id,
+        numberOfMeal: parseFloat(mealCounts[u._id] || '0') || 0,
+      }))
+      .filter((item) => item.numberOfMeal > 0);
+
+    if (entries.length === 0) {
+      setError('Please enter at least 1 meal for at least one member.');
+      return;
+    }
+
+    addBulkMealsMutation.mutate({
+      date: new Date(`${date}T12:00:00`).toISOString(),
+      meals: entries,
     });
   };
 
@@ -238,7 +282,33 @@ export const Meals: React.FC = () => {
     return userMealSummary.reduce((sum, item) => sum + item.totalMeals, 0);
   }, [userMealSummary]);
 
-  const recentMeals = [...mealsList].reverse().slice(0, 5);
+  const existingMealsForDate = useMemo(() => {
+    const byUser = new Map<string, number>();
+    const items: MealLogItem[] = [];
+    mealsList.forEach((m) => {
+      const mDate = m.date ? new Date(m.date).toISOString().split('T')[0] : '';
+      if (mDate === date) {
+        items.push(m);
+        byUser.set(m.userId, (byUser.get(m.userId) || 0) + (Number(m.numberOfMeal) || 0));
+      }
+    });
+    return { byUser, items };
+  }, [mealsList, date]);
+
+  const bulkSummary = useMemo(() => {
+    let totalMeals = 0;
+    let activeMembers = 0;
+    users.forEach((u) => {
+      const val = parseFloat(mealCounts[u._id] || '0') || 0;
+      if (val > 0) {
+        totalMeals += val;
+        activeMembers += 1;
+      }
+    });
+    return { totalMeals, activeMembers };
+  }, [users, mealCounts]);
+
+  const recentMeals = mealsList.slice(0, 5);
 
   return (
     <div className="space-y-8">
@@ -293,16 +363,33 @@ export const Meals: React.FC = () => {
         </div>
       </div>
 
-      {/* VIEW 1: LOG MEAL ENTRY (Admin Only) */}
+      {/* VIEW 1: BULK LOG MEAL ENTRY (Admin Only) */}
       {!isListView && !isSummaryView && isAdmin && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Form Card */}
-          <div className="lg:col-span-1 glass-card p-6 rounded-2xl border border-slate-800 self-start">
-            <div className="flex items-center gap-3 mb-6 border-b border-slate-800 pb-4">
-              <div className="p-2 bg-blue-600/10 border border-blue-500/20 rounded-xl text-blue-400">
-                <Plus className="w-5 h-5" />
+          {/* Bulk Meal Entry Card */}
+          <div className="lg:col-span-2 glass-card p-6 rounded-2xl border border-slate-800 self-start">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 border-b border-slate-800 pb-4">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-blue-600/10 border border-blue-500/20 rounded-xl text-blue-400">
+                  <Plus className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="font-bold text-white text-lg">Bulk Daily Meal Entry</h2>
+                  <p className="text-xs text-slate-400">Select a date, set meal counts for all members, and save in one click.</p>
+                </div>
               </div>
-              <h2 className="font-bold text-white text-lg">Add Meal Entry</h2>
+
+              <div className="relative sm:w-48">
+                <Calendar className="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
+                <input
+                  type="date"
+                  required
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  aria-label="Meal Date"
+                  className="w-full bg-slate-800/90 border border-slate-700 rounded-xl pl-10 pr-3 py-2 text-sm font-semibold text-white focus:outline-none focus:border-blue-500"
+                />
+              </div>
             </div>
 
             {message && (
@@ -318,103 +405,183 @@ export const Meals: React.FC = () => {
               </div>
             )}
 
-            <form onSubmit={handleAddMeal} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-400 mb-1">Select Member</label>
-                <div className="relative">
-                  <UserIcon className="w-4 h-4 text-slate-500 absolute left-3 top-3.5" />
-                  <select
-                    value={selectedUser}
-                    onChange={(e) => setSelectedUser(e.target.value)}
-                    className="w-full bg-slate-800/80 border border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500"
-                  >
-                    {users.map((u) => (
-                      <option key={u._id} value={u._id}>
-                        {u.username ? u.username.charAt(0).toUpperCase() + u.username.slice(1) : u.email}
-                      </option>
-                    ))}
-                  </select>
+            <form onSubmit={handleBulkAddMeals} className="space-y-5">
+              {/* Quick Presets Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/60 border border-slate-800 rounded-xl px-4 py-2.5">
+                <span className="text-xs font-semibold text-slate-400">Quick Set All Members:</span>
+                <div className="flex flex-wrap items-center gap-2">
+                  {[0, 1, 2, 3].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => applyPresetToAll(preset)}
+                      className="px-3 py-1 rounded-lg bg-slate-800 hover:bg-blue-600/20 hover:text-blue-300 border border-slate-700 hover:border-blue-500/40 text-xs font-bold text-slate-300 transition-colors"
+                    >
+                      All {preset}
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-400 mb-1">Number of Meals</label>
-                <div className="relative">
-                  <UtensilsCrossed className="w-4 h-4 text-slate-500 absolute left-3 top-3.5" />
-                  <input
-                    type="number"
-                    step="0.5"
-                    min="0.5"
-                    max="10"
-                    required
-                    value={numberOfMeal}
-                    onChange={(e) => setNumberOfMeal(parseFloat(e.target.value))}
-                    className="w-full bg-slate-800/80 border border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500"
-                  />
-                </div>
-              </div>
+              {/* All Members Rows */}
+              {users.length === 0 ? (
+                <p className="text-sm text-slate-500 py-6 text-center">No mess members found.</p>
+              ) : (
+                <div className="divide-y divide-slate-800/80 border border-slate-800 rounded-xl overflow-hidden bg-slate-900/40">
+                  {users.map((u) => {
+                    const displayName = u.username
+                      ? u.username.charAt(0).toUpperCase() + u.username.slice(1)
+                      : u.email;
+                    const countVal = mealCounts[u._id] ?? '0';
+                    const numVal = parseFloat(countVal) || 0;
+                    const alreadyLogged = existingMealsForDate.byUser.get(u._id) || 0;
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-400 mb-1">Date</label>
-                <div className="relative">
-                  <Calendar className="w-4 h-4 text-slate-500 absolute left-3 top-3.5" />
-                  <input
-                    type="date"
-                    required
-                    value={date}
-                    onChange={(e) => setDate(e.target.value)}
-                    className="w-full bg-slate-800/80 border border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500"
-                  />
-                </div>
-              </div>
+                    return (
+                      <div
+                        key={u._id}
+                        className={`px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${
+                          numVal > 0 ? 'bg-blue-950/15' : ''
+                        }`}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600/30 to-indigo-500/30 border border-blue-500/30 text-blue-300 font-bold text-xs flex items-center justify-center shrink-0">
+                            {displayName[0]?.toUpperCase() || 'M'}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-sm font-bold text-white truncate">{displayName}</p>
+                            {alreadyLogged > 0 ? (
+                              <p className="text-[11px] text-amber-400 font-medium">
+                                Already logged on {date}: {alreadyLogged} meals
+                              </p>
+                            ) : (
+                              <p className="text-[11px] text-slate-500 truncate">{u.email}</p>
+                            )}
+                          </div>
+                        </div>
 
-              <button
-                type="submit"
-                disabled={addMealMutation.isPending || users.length === 0}
-                className="w-full py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-semibold text-sm shadow-lg shadow-blue-600/30 transition-all disabled:opacity-50 mt-2 flex items-center justify-center gap-2"
-              >
-                {addMealMutation.isPending ? (
-                  <>
-                    <RefreshCw className="w-4 h-4 animate-spin" />
-                    <span>Saving Real-time...</span>
-                  </>
-                ) : (
-                  'Save Meal Entry'
-                )}
-              </button>
+                        <div className="flex items-center gap-2 self-end sm:self-auto">
+                          <button
+                            type="button"
+                            onClick={() => adjustMemberMeal(u._id, -0.5)}
+                            className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-sm flex items-center justify-center transition-colors"
+                            aria-label={`Decrease meal for ${displayName}`}
+                          >
+                            -
+                          </button>
+                          <input
+                            type="number"
+                            step="0.5"
+                            min="0"
+                            max="20"
+                            value={countVal}
+                            onChange={(e) => setMemberMeal(u._id, e.target.value)}
+                            aria-label={`Meals for ${displayName}`}
+                            className={`w-20 text-center bg-slate-800/90 border rounded-lg px-2 py-1.5 text-sm font-bold focus:outline-none focus:border-blue-500 ${
+                              numVal > 0
+                                ? 'border-blue-500/60 text-emerald-400'
+                                : 'border-slate-700 text-slate-400'
+                            }`}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => adjustMemberMeal(u._id, 0.5)}
+                            className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-sm flex items-center justify-center transition-colors"
+                            aria-label={`Increase meal for ${displayName}`}
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Footer Summary & One-Click Submit */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
+                <div className="text-xs text-slate-400">
+                  Selected Date: <span className="text-white font-bold">{date}</span> •{' '}
+                  <span className="text-emerald-400 font-bold">{bulkSummary.totalMeals} meals</span> across{' '}
+                  <span className="text-blue-400 font-bold">{bulkSummary.activeMembers} members</span>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={addBulkMealsMutation.isPending || users.length === 0 || bulkSummary.totalMeals <= 0}
+                  className="px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-semibold text-sm shadow-lg shadow-blue-600/30 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                >
+                  {addBulkMealsMutation.isPending ? (
+                    <>
+                      <RefreshCw className="w-4 h-4 animate-spin" />
+                      <span>Saving All Meals...</span>
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>Add Meals for All ({bulkSummary.totalMeals})</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </form>
           </div>
 
-          <div className="lg:col-span-2 space-y-6">
-            <div className="glass-card p-6 rounded-2xl border border-slate-800">
-              <h3 className="font-bold text-white text-lg mb-2">Real-Time Meal Tracking</h3>
-              <p className="text-xs text-slate-400 leading-relaxed mb-6">
-                Meal counts logged here automatically update monthly total meals and cost-per-meal calculations across the system.
-              </p>
+          <div className="lg:col-span-1 space-y-6">
+            <div className="glass-card p-6 rounded-2xl border border-slate-800 space-y-5">
+              <div>
+                <h3 className="font-bold text-white text-lg mb-1">Real-Time Meal Tracking</h3>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  Entries saved here update monthly total meals and meal rate immediately. Members with 0 meals are skipped.
+                </p>
+              </div>
 
-              <div className="grid grid-cols-1 gap-6">
-                {/* Recent Meals */}
-                <div className="bg-slate-900/60 p-4 rounded-xl border border-slate-800">
-                  <h4 className="font-bold text-white text-sm mb-3 flex items-center gap-2 border-b border-slate-800 pb-2">
-                    <UtensilsCrossed className="w-4 h-4 text-emerald-400" /> Recent Meals
-                  </h4>
-                  <div className="space-y-3">
-                    {recentMeals.length === 0 ? (
-                      <p className="text-xs text-slate-500 text-center py-2">No meals found.</p>
-                    ) : (
-                      recentMeals.map((meal) => (
-                        <div key={meal._id} className="flex justify-between items-center text-xs">
-                          <div>
-                            <p className="text-white font-medium">{meal.username || 'Member'}</p>
-                            <p className="text-slate-500 text-[10px]">{new Date(meal.date).toLocaleDateString()}</p>
-                          </div>
-                          <span className="text-emerald-400 font-bold bg-emerald-500/10 px-2 py-1 rounded">
-                            {meal.numberOfMeal} meals
-                          </span>
-                        </div>
-                      ))
-                    )}
+              {/* Meals Already Logged on Selected Date */}
+              <div className="bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+                <h4 className="font-bold text-white text-sm mb-3 flex items-center justify-between border-b border-slate-800 pb-2">
+                  <span className="flex items-center gap-2">
+                    <Calendar className="w-4 h-4 text-blue-400" /> On {date}
+                  </span>
+                  <span className="text-[11px] font-bold text-blue-400">
+                    {existingMealsForDate.items.reduce((s, i) => s + (Number(i.numberOfMeal) || 0), 0)} meals
+                  </span>
+                </h4>
+                {existingMealsForDate.items.length === 0 ? (
+                  <p className="text-xs text-slate-500 text-center py-2">No meals logged for {date} yet.</p>
+                ) : (
+                  <div className="space-y-2.5 max-h-48 overflow-y-auto pr-1">
+                    {existingMealsForDate.items.map((meal) => (
+                      <div key={meal._id} className="flex justify-between items-center text-xs">
+                        <span className="text-white font-medium truncate">{meal.username || 'Member'}</span>
+                        <span className="text-blue-300 font-bold bg-blue-500/10 px-2 py-0.5 rounded shrink-0">
+                          {meal.numberOfMeal} meals
+                        </span>
+                      </div>
+                    ))}
                   </div>
+                )}
+              </div>
+
+              {/* Recent Meals */}
+              <div className="bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+                <h4 className="font-bold text-white text-sm mb-3 flex items-center gap-2 border-b border-slate-800 pb-2">
+                  <UtensilsCrossed className="w-4 h-4 text-emerald-400" /> Recent Meals
+                </h4>
+                <div className="space-y-3">
+                  {recentMeals.length === 0 ? (
+                    <p className="text-xs text-slate-500 text-center py-2">No meals found.</p>
+                  ) : (
+                    recentMeals.map((meal) => (
+                      <div key={meal._id} className="flex justify-between items-center text-xs">
+                        <div>
+                          <p className="text-white font-medium">{meal.username || 'Member'}</p>
+                          <p className="text-slate-500 text-[10px]">{new Date(meal.date).toLocaleDateString()}</p>
+                        </div>
+                        <span className="text-emerald-400 font-bold bg-emerald-500/10 px-2 py-1 rounded">
+                          {meal.numberOfMeal} meals
+                        </span>
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
             </div>

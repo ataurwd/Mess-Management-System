@@ -25,6 +25,39 @@ class MealLib {
         }
     }
 
+    static async addBulkMeals(messId, dateIso, entries) {
+        if (!Array.isArray(entries) || entries.length === 0) {
+            throw new Error('Meal entries are required');
+        }
+
+        const users = await UserModel.find({ messId }, '_id').lean();
+        const validUserIds = new Set(users.map(u => u._id.toString()));
+
+        const docs = [];
+        entries.forEach((item) => {
+            if (!item || !item.userId) return;
+            const uid = String(item.userId).trim();
+            const count = Number(item.numberOfMeal);
+            if (!validUserIds.has(uid)) {
+                throw new Error('Invalid mess member in meal entries');
+            }
+            if (Number.isFinite(count) && count > 0) {
+                docs.push({
+                    messId,
+                    userId: uid,
+                    numberOfMeal: count,
+                    date: dateIso,
+                });
+            }
+        });
+
+        if (docs.length === 0) {
+            throw new Error('Please enter at least one meal greater than 0');
+        }
+
+        return MealModel.insertMany(docs);
+    }
+
     static async updateMeal(mealId, updateObj) {
         try {
             return await MealModel.findByIdAndUpdate({ _id: mealId }, updateObj, { new: true });

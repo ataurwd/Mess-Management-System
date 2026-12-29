@@ -24,6 +24,27 @@ class MealController {
         }
     }
 
+    static async addBulkMeals(req, res) {
+        try {
+            const { messId } = req.auth;
+            const { date: rawDate, meals } = req.body || {};
+            const dateIso = rawDate ? new Date(rawDate).toISOString() : new Date().toISOString();
+            const created = await MealLib.addBulkMeals(messId, dateIso, meals);
+            return res.status(201).json(
+                response.single(true, `${created.length} member meal(s) added successfully`, created),
+            );
+        } catch (e) {
+            const isValidation = e.message && (
+                e.message.includes('required')
+                || e.message.includes('Invalid')
+                || e.message.includes('greater than 0')
+            );
+            return res.status(isValidation ? 400 : 500).json(
+                response.error(false, e.message || 'An error occur', `${e}`),
+            );
+        }
+    }
+
     static async getMessMeals(req, res) {
         try {
             const { messId } = req.auth;

@@ -12,6 +12,7 @@ const MealController = require('./meal.controller');
  * Meal routing
  */
 router.route('/addMeal').post(AuthController.isAdmin, MealController.addMeal);
+router.route('/addBulkMeals').post(AuthController.isAdmin, MealController.addBulkMeals);
 router.route('/getMeals').get(AuthController.isUser, MealController.getMessMeals);
 router.route('/updateMeal/:mealId').put(AuthController.isAdmin, MealController.updateMeal);
 router.route('/deleteMeal/:mealId').delete(AuthController.isAdmin, MealController.deleteMeal);
