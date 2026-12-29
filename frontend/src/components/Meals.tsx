@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../api/client';
 import { User } from '../types';
 import { getCurrentUser } from '../utils/auth';
+import { DatePicker } from './DatePicker';
 import { 
   UtensilsCrossed, 
   Plus, 
@@ -379,15 +380,13 @@ export const Meals: React.FC = () => {
                 </div>
               </div>
 
-              <div className="relative sm:w-48">
-                <Calendar className="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
-                <input
-                  type="date"
-                  required
+              <div className="sm:w-52">
+                <DatePicker
                   value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  aria-label="Meal Date"
-                  className="w-full bg-slate-800/90 border border-slate-700 rounded-xl pl-10 pr-3 py-2 text-sm font-semibold text-white focus:outline-none focus:border-blue-500"
+                  onChange={setDate}
+                  accent="blue"
+                  align="right"
+                  ariaLabel="Meal Date"
                 />
               </div>
             </div>
@@ -640,14 +639,15 @@ export const Meals: React.FC = () => {
                 <Calendar className="w-3.5 h-3.5 text-blue-400" />
                 Filter Date
               </label>
-              <div className="relative">
-                <input
-                  type="date"
-                  value={filterDate}
-                  onChange={(e) => setFilterDate(e.target.value)}
-                  className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500"
-                />
-              </div>
+              <DatePicker
+                value={filterDate}
+                onChange={setFilterDate}
+                placeholder="All dates"
+                allowClear
+                size="sm"
+                accent="blue"
+                ariaLabel="Filter Meal Logs by Date"
+              />
             </div>
 
             <div>
@@ -773,11 +773,15 @@ export const Meals: React.FC = () => {
                 ))}
               </select>
 
-              <input
-                type="date"
+              <DatePicker
                 value={filterDate}
-                onChange={(e) => setFilterDate(e.target.value)}
-                className="bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500"
+                onChange={setFilterDate}
+                placeholder="All dates"
+                allowClear
+                size="sm"
+                accent="blue"
+                className="w-44"
+                ariaLabel="Filter Meal Summary by Date"
               />
             </div>
 

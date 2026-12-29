@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../api/client';
 import { User } from '../types';
 import { getCurrentUser } from '../utils/auth';
+import { DatePicker } from './DatePicker';
 import { 
   ShoppingBag, 
   Calendar, 
@@ -142,12 +143,11 @@ export const BazaarSchedule: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-400 mb-1">Market Duty Date</label>
-                <input
-                  type="date"
-                  required
+                <DatePicker
                   value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"
+                  onChange={setDate}
+                  accent="teal"
+                  ariaLabel="Market Duty Date"
                 />
               </div>
 

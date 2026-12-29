@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../api/client';
 import { CookingScheduleEntry, User } from '../types';
 import { getCurrentUser } from '../utils/auth';
+import { DatePicker } from './DatePicker';
 import {
   CalendarDays,
   Check,
@@ -597,11 +598,9 @@ export const CookingSchedule: React.FC = () => {
                 <label className="block text-xs font-semibold text-slate-400 mb-1.5">
                   Date
                 </label>
-                <input
-                  type="date"
+                <DatePicker
                   value={selectedDate}
-                  onChange={(e) => {
-                    const val = e.target.value;
+                  onChange={(val) => {
                     if (!val) return;
                     const [y, m] = val.split('-').map(Number);
                     if (y && m) {
@@ -610,7 +609,8 @@ export const CookingSchedule: React.FC = () => {
                     }
                     setSelectedDate(val);
                   }}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"
+                  accent="emerald"
+                  ariaLabel="Cooking Schedule Date"
                 />
               </div>
 

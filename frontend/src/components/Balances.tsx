@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../api/client';
 import { User, Category } from '../types';
 import { getCurrentUser } from '../utils/auth';
+import { DatePicker } from './DatePicker';
 import { Wallet, Plus, Calendar, User as UserIcon, CheckCircle2, DollarSign, Tags, ListFilter, Trash2, Search, RefreshCw, ShieldAlert } from 'lucide-react';
 
 interface DepositItem {
@@ -249,16 +250,12 @@ export const Balances: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-400 mb-1">Deposit Date</label>
-                <div className="relative">
-                  <Calendar className="w-4 h-4 text-slate-500 absolute left-3 top-3.5" />
-                  <input
-                    type="date"
-                    required
-                    value={date}
-                    onChange={(e) => setDate(e.target.value)}
-                    className="w-full bg-slate-800/80 border border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500"
-                  />
-                </div>
+                <DatePicker
+                  value={date}
+                  onChange={setDate}
+                  accent="emerald"
+                  ariaLabel="Deposit Date"
+                />
               </div>
 
               <button
