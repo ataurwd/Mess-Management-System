@@ -2,11 +2,12 @@ const express = require('express');
 
 const app = express();
 require('dotenv').config();
+const fs = require('fs');
 const path = require('path');
 const cors = require('cors');
 const compression = require('compression');
+const connectDB = require('./config/database');
 const { messResponseCache } = require('./helper/cache');
-const server = require('http').createServer(app);
 
 const port = process.env.PORT || 3000;
 
@@ -31,17 +32,23 @@ const { CookingRoute } = CookingModule;
 
 const { AuthController, AuthRoute } = AuthModule;
 const authController = new AuthController();
-require('./config/database')();
+
+// Kick off initial DB connection without blocking module export on serverless cold starts
+if (!process.env.VERCEL && process.env.DB_URL) {
+    connectDB().catch(() => {});
+}
 
 const corsOptions = {
     origin: true,
-    methods: 'GET,HEAD,PUT,POST,DELETE,PATCH',
+    methods: 'GET,HEAD,PUT,POST,DELETE,PATCH,OPTIONS',
+    allowedHeaders: ['Content-Type', 'Authorization', 'x-auth-token'],
     credentials: true,
     exposedHeaders: ['x-auth-token'],
 };
 
 app.use(compression());
 app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 app.use(express.json());
 app.use(express.urlencoded({
     extended: true,
@@ -61,9 +68,26 @@ app.use('/api', (req, res, next) => {
     next();
 });
 
-// Fast health check (no auth or DB hit) for Render health probes / keep-warm
+// Fast health check (no auth or DB hit) for uptime checks / keep-warm
 app.get('/api/health', (req, res) => {
     res.status(200).json({ ok: true, uptime: Math.round(process.uptime()) });
+});
+
+// Ensure MongoDB connection is ready before handling API routes (critical for Vercel serverless)
+app.use('/api', async (req, res, next) => {
+    if (req.method === 'OPTIONS' || req.path === '/health') {
+        return next();
+    }
+    try {
+        await connectDB();
+        return next();
+    } catch (err) {
+        return res.status(500).json({
+            success: false,
+            message: 'Database connection failed',
+            error: err.message,
+        });
+    }
 });
 
 // Root Routing
@@ -85,21 +109,29 @@ app.use('/api/v1/bazaar-schedule', BazaarRoute);
 app.use('/api/v1/notice', NoticeRoute);
 app.use('/api/v1/cooking-schedule', CookingRoute);
 
-// Production static serving for Frontend SPA
+// Production static serving for Frontend SPA (when built into frontend/dist)
 const frontendBuildPath = path.join(__dirname, 'frontend', 'dist');
-app.use(express.static(frontendBuildPath, {
-    maxAge: '7d',
-    setHeaders: (res, filePath) => {
-        if (filePath.endsWith('index.html')) {
-            res.setHeader('Cache-Control', 'no-cache');
-        }
-    },
-}));
+if (fs.existsSync(frontendBuildPath)) {
+    app.use(express.static(frontendBuildPath, {
+        maxAge: '7d',
+        setHeaders: (res, filePath) => {
+            if (filePath.endsWith('index.html')) {
+                res.setHeader('Cache-Control', 'no-cache');
+            }
+        },
+    }));
 
-app.get('*', (req, res) => {
-    res.sendFile(path.join(frontendBuildPath, 'index.html'));
-});
+    app.get('*', (req, res) => {
+        res.sendFile(path.join(frontendBuildPath, 'index.html'));
+    });
+} else {
+    app.use('/', indexRoute);
+}
 
-server.listen(port, () => {
-    console.log(`Server is running on port ${port}`);
-});
+if (require.main === module && !process.env.VERCEL) {
+    app.listen(port, () => {
+        console.log(`Server is running on port ${port}`);
+    });
+}
+
+module.exports = app;

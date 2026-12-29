@@ -4,6 +4,7 @@ logs
 npm-debug.log*
 
 # Environment & Credentials
+.env
 
 # Dependency directories
 node_modules

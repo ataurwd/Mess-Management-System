@@ -7,7 +7,7 @@ const AuthValidation = require('./auth.validation');
 const { getCachedAuthUser, setCachedAuthUser } = require('../../../helper/cache');
 
 const authValidation = new AuthValidation();
-const secretKey = require('../../../config/config').development.JWTsecret;
+const secretKey = process.env.JWT_SECRET || require('../../../config/config').development.JWTsecret;
 
 const saltRounds = 10;
 
@@ -91,6 +91,9 @@ module.exports = class AuthController {
 
     async isAuthenticate(req, res, next) {
         try {
+            if (req.method === 'OPTIONS') {
+                return next();
+            }
             const token = req.headers['x-auth-token'];
             if (token) {
                 req.auth = jwt.verify(token, secretKey);
