@@ -7,7 +7,7 @@ interface DatePickerProps {
   placeholder?: string;
   allowClear?: boolean;
   size?: 'sm' | 'md';
-  accent?: 'emerald' | 'blue' | 'rose' | 'teal';
+  accent?: 'emerald' | 'blue' | 'rose' | 'teal' | 'amber';
   align?: 'left' | 'right';
   className?: string;
   ariaLabel?: string;
@@ -71,6 +71,13 @@ const ACCENT_MAP = {
     selectedDay: 'bg-gradient-to-br from-teal-500 to-emerald-500 text-slate-950 font-extrabold shadow-md shadow-teal-500/30',
     todayRing: 'border-teal-500/60 text-teal-300',
     quickBtn: 'text-teal-400 hover:bg-teal-500/15 border-teal-500/25',
+  },
+  amber: {
+    icon: 'text-amber-400',
+    borderOpen: 'border-amber-500/70 ring-2 ring-amber-500/20',
+    selectedDay: 'bg-gradient-to-br from-amber-500 to-orange-500 text-slate-950 font-extrabold shadow-md shadow-amber-500/30',
+    todayRing: 'border-amber-500/60 text-amber-300',
+    quickBtn: 'text-amber-400 hover:bg-amber-500/15 border-amber-500/25',
   },
 };
 

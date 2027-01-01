@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../api/client';
 import { User } from '../types';
 import { getCurrentUser } from '../utils/auth';
+import { DatePicker } from './DatePicker';
 import { 
   Zap, 
   Plus, 
@@ -39,16 +40,32 @@ interface UtilityPayment {
   note?: string;
 }
 
+const formatMonthLabel = (dateKey: string) => {
+  const parts = dateKey.split('-').map(Number);
+  if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) {
+    return new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' });
+  }
+  return new Date(parts[0], parts[1] - 1, parts[2]).toLocaleString('en-US', {
+    month: 'long',
+    year: 'numeric',
+  });
+};
+
 export const Utilities: React.FC = () => {
   const queryClient = useQueryClient();
   const currentUser = getCurrentUser();
   const isAdmin = currentUser?.role === 'admin';
+  const todayKey = new Date().toISOString().split('T')[0];
 
   // Add Bill Form State
   const [title, setTitle] = useState('Electricity Bill');
   const [billAmount, setBillAmount] = useState<number | string>('');
+  const [billDate, setBillDate] = useState(todayKey);
   const [month, setMonth] = useState(
-    new Date().toLocaleString('default', { month: 'long', year: 'numeric' })
+    new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' })
+  );
+  const [billMonth, setBillMonth] = useState(
+    new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' })
   );
   const [billMessage, setBillMessage] = useState('');
   const [billError, setBillError] = useState('');
@@ -57,6 +74,7 @@ export const Utilities: React.FC = () => {
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [selectedUser, setSelectedUser] = useState('');
   const [payAmount, setPayAmount] = useState<number | string>('');
+  const [payDate, setPayDate] = useState(todayKey);
   const [payMethod, setPayMethod] = useState('Cash');
   const [payUtilityType, setPayUtilityType] = useState('General Utility');
   const [payNote, setPayNote] = useState('');
@@ -109,11 +127,13 @@ export const Utilities: React.FC = () => {
   const [editBillId, setEditBillId] = useState('');
   const [editBillTitle, setEditBillTitle] = useState('');
   const [editBillAmount, setEditBillAmount] = useState<number | string>('');
+  const [editBillMonth, setEditBillMonth] = useState('');
+  const [editBillDate, setEditBillDate] = useState(todayKey);
   const [editBillError, setEditBillError] = useState('');
 
   // 4. Mutations
   const addBillMutation = useMutation({
-    mutationFn: async (payload: { title: string; amount: number; month: string }) => {
+    mutationFn: async (payload: { title: string; amount: number; month: string; date: string }) => {
       const res = await api.post('/v1/utility/bills', payload);
       return res.data;
     },
@@ -136,7 +156,7 @@ export const Utilities: React.FC = () => {
   });
 
   const updateBillMutation = useMutation({
-    mutationFn: async (payload: { id: string; title: string; amount: number; month: string }) => {
+    mutationFn: async (payload: { id: string; title: string; amount: number; month: string; date: string }) => {
       const res = await api.put(`/v1/utility/bills/${payload.id}`, payload);
       return res.data;
     },
@@ -151,7 +171,7 @@ export const Utilities: React.FC = () => {
   });
 
   const addPaymentMutation = useMutation({
-    mutationFn: async (payload: { userId: string; amount: number; month: string; paymentMethod: string; utilityType: string; note: string }) => {
+    mutationFn: async (payload: { userId: string; amount: number; month: string; date: string; paymentMethod: string; utilityType: string; note: string }) => {
       const res = await api.post('/v1/utility/payments', payload);
       return res.data;
     },
@@ -187,14 +207,25 @@ export const Utilities: React.FC = () => {
     if (!isAdmin) return;
     setBillMessage('');
     setBillError('');
-    addBillMutation.mutate({ title, amount: Number(billAmount), month });
+    addBillMutation.mutate({
+      title,
+      amount: Number(billAmount),
+      month: billMonth,
+      date: new Date(`${billDate}T12:00:00`).toISOString(),
+    });
   };
 
   const handleUpdateBill = (e: React.FormEvent) => {
     e.preventDefault();
     if (!isAdmin) return;
     setEditBillError('');
-    updateBillMutation.mutate({ id: editBillId, title: editBillTitle, amount: Number(editBillAmount), month });
+    updateBillMutation.mutate({
+      id: editBillId,
+      title: editBillTitle,
+      amount: Number(editBillAmount),
+      month: editBillMonth,
+      date: new Date(`${editBillDate}T12:00:00`).toISOString(),
+    });
   };
 
   const handleAddPayment = (e: React.FormEvent) => {
@@ -206,6 +237,7 @@ export const Utilities: React.FC = () => {
       userId: selectedUser,
       amount: Number(payAmount),
       month,
+      date: new Date(`${payDate}T12:00:00`).toISOString(),
       paymentMethod: payMethod,
       utilityType: payUtilityType,
       note: payNote,
@@ -430,12 +462,25 @@ export const Utilities: React.FC = () => {
               </div>
 
               <div>
+                <label className="block text-xs text-slate-400 mb-1 font-semibold">Bill Date</label>
+                <DatePicker
+                  value={billDate}
+                  onChange={(val) => {
+                    setBillDate(val);
+                    setBillMonth(formatMonthLabel(val));
+                  }}
+                  accent="amber"
+                  ariaLabel="Utility Bill Date"
+                />
+              </div>
+
+              <div>
                 <label className="block text-xs text-slate-400 mb-1 font-semibold">Month</label>
                 <input
                   type="text"
                   required
-                  value={month}
-                  onChange={(e) => setMonth(e.target.value)}
+                  value={billMonth}
+                  onChange={(e) => setBillMonth(e.target.value)}
                   className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"
                 />
               </div>
@@ -503,10 +548,15 @@ export const Utilities: React.FC = () => {
                               setEditBillId(item._id);
                               setEditBillTitle(item.title);
                               setEditBillAmount(item.amount);
-                              setMonth(item.month);
+                              setEditBillMonth(item.month);
+                              setEditBillDate(
+                                item.date ? new Date(item.date).toISOString().split('T')[0] : todayKey
+                              );
+                              setEditBillError('');
                               setShowEditBillModal(true);
                             }}
                             className="p-1.5 text-slate-400 hover:text-amber-400 rounded-lg mr-2"
+                            aria-label="Edit utility bill"
                           >
                             <Edit2 className="w-4 h-4" />
                           </button>
@@ -652,6 +702,16 @@ export const Utilities: React.FC = () => {
               </div>
 
               <div>
+                <label className="block text-xs font-semibold text-slate-400 mb-1">Payment Date</label>
+                <DatePicker
+                  value={payDate}
+                  onChange={setPayDate}
+                  accent="amber"
+                  ariaLabel="Utility Payment Date"
+                />
+              </div>
+
+              <div>
                 <label className="block text-xs font-semibold text-slate-400 mb-1">Month & Year</label>
                 <input
                   type="text"
@@ -786,12 +846,25 @@ export const Utilities: React.FC = () => {
               </div>
 
               <div>
+                <label className="block text-xs font-semibold text-slate-400 mb-1">Bill Date</label>
+                <DatePicker
+                  value={editBillDate}
+                  onChange={(val) => {
+                    setEditBillDate(val);
+                    setEditBillMonth(formatMonthLabel(val));
+                  }}
+                  accent="amber"
+                  ariaLabel="Edit Utility Bill Date"
+                />
+              </div>
+
+              <div>
                 <label className="block text-xs font-semibold text-slate-400 mb-1">Month & Year</label>
                 <input
                   type="text"
                   required
-                  value={month}
-                  onChange={(e) => setMonth(e.target.value)}
+                  value={editBillMonth}
+                  onChange={(e) => setEditBillMonth(e.target.value)}
                   className="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500"
                 />
               </div>
