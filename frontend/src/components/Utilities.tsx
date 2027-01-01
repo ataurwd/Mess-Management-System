@@ -526,7 +526,6 @@ export const Utilities: React.FC = () => {
                   <option value="Gas Bill">Gas Bill 🔥</option>
                   <option value="Wi-Fi Internet">Wi-Fi Internet 📶</option>
                   <option value="Maid / Cook Salary">Maid / Cook Salary 🧹</option>
-                  <option value="Water Bill">Water Bill 💧</option>
                 </select>
               </div>
 
@@ -810,10 +809,9 @@ export const Utilities: React.FC = () => {
                   onChange={(e) => setPayUtilityType(e.target.value)}
                   className="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500"
                 >
-                  <option value="General Utility">General Utility ⚡💧🔥</option>
+                  <option value="General Utility">General Utility ⚡🔥</option>
                   <option value="Electricity Bill">Electricity Bill ⚡</option>
                   <option value="Gas Bill">Gas Bill 🔥</option>
-                  <option value="Water Bill">Water Bill 💧</option>
                   <option value="Wi-Fi Internet">Wi-Fi Internet 📶</option>
                   <option value="Maid / Cook Salary">Maid / Cook Salary 🧹</option>
                 </select>
@@ -907,7 +905,6 @@ export const Utilities: React.FC = () => {
                   <option value="Gas Bill">Gas Bill 🔥</option>
                   <option value="Wi-Fi Internet">Wi-Fi Internet 📶</option>
                   <option value="Maid / Cook Salary">Maid / Cook Salary 🧹</option>
-                  <option value="Water Bill">Water Bill 💧</option>
                 </select>
               </div>
 
