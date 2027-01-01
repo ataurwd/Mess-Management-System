@@ -57,16 +57,14 @@ export const Utilities: React.FC = () => {
   const isAdmin = currentUser?.role === 'admin';
   const todayKey = new Date().toISOString().split('T')[0];
 
+  const currentMonthLabel = formatMonthLabel(todayKey);
+
   // Add Bill Form State
   const [title, setTitle] = useState('Electricity Bill');
   const [billAmount, setBillAmount] = useState<number | string>('');
   const [billDate, setBillDate] = useState(todayKey);
-  const [month, setMonth] = useState(
-    new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' })
-  );
-  const [billMonth, setBillMonth] = useState(
-    new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' })
-  );
+  const [month, setMonth] = useState<string>('ALL');
+  const [billMonth, setBillMonth] = useState(currentMonthLabel);
   const [billMessage, setBillMessage] = useState('');
   const [billError, setBillError] = useState('');
 
@@ -75,6 +73,7 @@ export const Utilities: React.FC = () => {
   const [selectedUser, setSelectedUser] = useState('');
   const [payAmount, setPayAmount] = useState<number | string>('');
   const [payDate, setPayDate] = useState(todayKey);
+  const [payMonth, setPayMonth] = useState(currentMonthLabel);
   const [payMethod, setPayMethod] = useState('Cash');
   const [payUtilityType, setPayUtilityType] = useState('General Utility');
   const [payNote, setPayNote] = useState('');
@@ -236,7 +235,7 @@ export const Utilities: React.FC = () => {
     addPaymentMutation.mutate({
       userId: selectedUser,
       amount: Number(payAmount),
-      month,
+      month: payMonth,
       date: new Date(`${payDate}T12:00:00`).toISOString(),
       paymentMethod: payMethod,
       utilityType: payUtilityType,
@@ -244,11 +243,25 @@ export const Utilities: React.FC = () => {
     });
   };
 
+  // Distinct months present in bills & payments + current month
+  const availableMonths = useMemo(() => {
+    const set = new Set<string>([currentMonthLabel]);
+    bills.forEach((b) => {
+      if (b.month) set.add(b.month.trim());
+    });
+    payments.forEach((p) => {
+      if (p.month) set.add(p.month.trim());
+    });
+    return Array.from(set);
+  }, [bills, payments, currentMonthLabel]);
+
+  const activeScopeLabel = month === 'ALL' ? 'All Months' : month;
+
   // Calculations
   const membersCount = users.length || 1;
   const totalBillsThisMonth = useMemo(() => {
     return bills
-      .filter((b) => b.month.toLowerCase() === month.toLowerCase())
+      .filter((b) => month === 'ALL' || (b.month || '').toLowerCase() === month.toLowerCase())
       .reduce((sum, b) => sum + Number(b.amount || 0), 0);
   }, [bills, month]);
 
@@ -259,7 +272,7 @@ export const Utilities: React.FC = () => {
     users.forEach((u) => map.set(u._id, { userId: u._id, username: u.username || u.email, paid: 0 }));
 
     payments.forEach((p) => {
-      if (p.month.toLowerCase() === month.toLowerCase()) {
+      if (month === 'ALL' || (p.month || '').toLowerCase() === month.toLowerCase()) {
         const existing = map.get(p.userId) || { userId: p.userId, username: p.username || 'Member', paid: 0 };
         existing.paid += Number(p.amount) || 0;
         map.set(p.userId, existing);
@@ -320,6 +333,7 @@ export const Utilities: React.FC = () => {
             onClick={() => {
               if (users.length > 0) setSelectedUser(users[0]._id);
               setPayAmount(perPersonUtility);
+              setPayMonth(month === 'ALL' ? currentMonthLabel : month);
               setShowPaymentModal(true);
             }}
             className="px-4 py-2.5 bg-amber-600 hover:bg-amber-500 text-white rounded-xl text-xs font-bold flex items-center gap-2 transition-all self-start sm:self-auto shadow-lg shadow-amber-600/30"
@@ -331,43 +345,109 @@ export const Utilities: React.FC = () => {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-        <div className="glass-card p-6 rounded-2xl border border-slate-800">
-          <span className="text-xs font-bold uppercase text-slate-400">Total Utilities ({month})</span>
-          <p className="text-3xl font-extrabold text-amber-400 mt-2">৳{totalBillsThisMonth.toLocaleString()}</p>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
+        <div className="kpi-card p-5 sm:p-6 rounded-2xl sm:rounded-3xl">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            Total Utilities ({activeScopeLabel})
+          </span>
+          <p className="text-2xl sm:text-3xl font-extrabold text-amber-400 mt-2 tabular-nums">
+            ৳{totalBillsThisMonth.toLocaleString()}
+          </p>
           <p className="text-xs text-slate-400 mt-1">Sum of Electricity, Gas, Wi-Fi, Maid</p>
         </div>
 
-        <div className="glass-card p-6 rounded-2xl border border-slate-800">
-          <span className="text-xs font-bold uppercase text-slate-400">Utility Share Per Member</span>
-          <p className="text-3xl font-extrabold text-teal-400 mt-2">৳{perPersonUtility.toLocaleString()}</p>
-          <p className="text-xs text-slate-400 mt-1">৳{totalBillsThisMonth.toLocaleString()} ÷ {membersCount} Members</p>
+        <div className="kpi-card p-5 sm:p-6 rounded-2xl sm:rounded-3xl">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            Utility Share Per Member
+          </span>
+          <p className="text-2xl sm:text-3xl font-extrabold text-teal-400 mt-2 tabular-nums">
+            ৳{perPersonUtility.toLocaleString()}
+          </p>
+          <p className="text-xs text-slate-400 mt-1 tabular-nums">
+            ৳{totalBillsThisMonth.toLocaleString()} ÷ {membersCount} Members
+          </p>
         </div>
 
-        <div className="glass-card p-6 rounded-2xl border border-slate-800">
-          <span className="text-xs font-bold uppercase text-slate-400">Total Collected ({month})</span>
-          <p className="text-3xl font-extrabold text-emerald-400 mt-2">৳{totalCollectedUtilities.toLocaleString()}</p>
+        <div className="kpi-card p-5 sm:p-6 rounded-2xl sm:rounded-3xl">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            Total Collected ({activeScopeLabel})
+          </span>
+          <p className="text-2xl sm:text-3xl font-extrabold text-emerald-400 mt-2 tabular-nums">
+            ৳{totalCollectedUtilities.toLocaleString()}
+          </p>
           <p className="text-xs text-emerald-400 mt-1">Member utility payments received</p>
         </div>
       </div>
 
       {/* Member Breakdown Table */}
-      <div className="glass-card p-6 rounded-2xl border border-slate-800 space-y-4">
+      <div className="glass-card p-4 sm:p-6 rounded-3xl space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
-          <h3 className="font-bold text-white text-lg flex items-center gap-2">
+          <h3 className="font-bold text-white text-base sm:text-lg flex items-center gap-2">
             <PieChart className="w-5 h-5 text-amber-400" />
-            Member Utility Division & Payment Status ({month})
+            Member Utility Division &amp; Payment Status ({activeScopeLabel})
           </h3>
-          <input
-            type="text"
-            placeholder="Month e.g. August 2026"
+          <select
             value={month}
             onChange={(e) => setMonth(e.target.value)}
-            className="bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none"
-          />
+            aria-label="Filter Utility Division by Month"
+            className="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold text-white focus:outline-none focus:border-amber-500 cursor-pointer"
+          >
+            <option value="ALL">All Months (Combined)</option>
+            {availableMonths.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </select>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile Card Stack for Member Breakdown */}
+        <div className="md:hidden space-y-2.5">
+          {memberBreakdown.map((item) => (
+            <div key={item.userId} className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800/90 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-amber-600 to-teal-600 text-white font-bold flex items-center justify-center text-xs shrink-0">
+                    {item.username[0]?.toUpperCase()}
+                  </div>
+                  <span className="text-sm font-bold text-white truncate">{item.username}</span>
+                </div>
+                {isAdmin && (
+                  <button
+                    onClick={() => {
+                      setSelectedUser(item.userId);
+                      setPayAmount(item.due > 0 ? item.due : perPersonUtility);
+                      setPayMonth(month === 'ALL' ? currentMonthLabel : month);
+                      setShowPaymentModal(true);
+                    }}
+                    className="px-3 py-1.5 bg-amber-600/20 hover:bg-amber-600 text-amber-300 hover:text-white rounded-lg text-[11px] font-bold border border-amber-500/30 transition-all shrink-0"
+                  >
+                    Record Payment
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="p-2 rounded-xl bg-slate-800/80 border border-slate-700/60">
+                  <span className="text-[10px] text-slate-400 block">Share</span>
+                  <span className="text-xs font-bold text-slate-200 tabular-nums">৳{perPersonUtility.toLocaleString()}</span>
+                </div>
+                <div className="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+                  <span className="text-[10px] text-slate-400 block">Paid</span>
+                  <span className="text-xs font-extrabold text-emerald-400 tabular-nums">৳{item.paid.toLocaleString()}</span>
+                </div>
+                <div className={`p-2 rounded-xl border ${item.due > 0 ? 'bg-rose-500/10 border-rose-500/20' : 'bg-blue-500/10 border-blue-500/20'}`}>
+                  <span className="text-[10px] text-slate-400 block">{item.due > 0 ? 'Due' : 'Extra'}</span>
+                  <span className={`text-xs font-extrabold tabular-nums ${item.due > 0 ? 'text-rose-400' : 'text-blue-400'}`}>
+                    ৳{(item.due > 0 ? item.due : item.refund).toLocaleString()}
+                  </span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div tabIndex={0} role="region" aria-label="Member Utility Division" className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="border-b border-slate-800 text-slate-400 font-bold uppercase tracking-wider">
@@ -406,6 +486,7 @@ export const Utilities: React.FC = () => {
                         onClick={() => {
                           setSelectedUser(item.userId);
                           setPayAmount(item.due > 0 ? item.due : perPersonUtility);
+                          setPayMonth(month === 'ALL' ? currentMonthLabel : month);
                           setShowPaymentModal(true);
                         }}
                         className="px-3 py-1.5 bg-amber-600/20 hover:bg-amber-600 text-amber-300 hover:text-white rounded-lg text-[11px] font-bold border border-amber-500/30 transition-all"
@@ -716,8 +797,8 @@ export const Utilities: React.FC = () => {
                 <input
                   type="text"
                   required
-                  value={month}
-                  onChange={(e) => setMonth(e.target.value)}
+                  value={payMonth}
+                  onChange={(e) => setPayMonth(e.target.value)}
                   className="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500"
                 />
               </div>
